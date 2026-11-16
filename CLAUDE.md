@@ -13,7 +13,15 @@ fatales (`$authenticate` indefini, menus muets, `csrf.html.twig` absent).
 | Branche | Coeur Galette | Cible de deploiement |
 |---|---|---|
 | `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.1 depuis octobre 2026) et base de test locale, stack Docker `C:\dev\galette-nightly` |
+| `dev-galette-1.4` | 1.4 (develop) | aucune pour l'instant : ligne de developpement, testee dans `galette-nightly` une fois son image en 1.4 avec CSP (`csp_nonce()`) |
 | `main` | 1.2 | aucune : ligne 1.2 abandonnee, gelee |
+
+`dev-galette-1.4` = `dev-galette-1.3` + adaptation 1.4 (voir
+`galette/docs/UPGRADE-1.4.md` du coeur) : `_define.php` retourne un
+`PluginDefinition` avec `compver: 1.4.0` (la 1.4 desactive les plugins en
+1.3.0), nonce `csp_nonce()` sur chaque `<script>`, aucun gestionnaire inline
+(`onclick=`...) : la CSP de la 1.4 les bloque. `csp_nonce()` n'existe pas en
+1.3 : ne jamais deployer cette branche sur la production 1.3.
 
 La base de test est une stack Docker (`docker compose up -d` dans
 `C:\dev\galette-nightly`) : Galette sur <http://localhost:8090>, MySQL 8.4,
