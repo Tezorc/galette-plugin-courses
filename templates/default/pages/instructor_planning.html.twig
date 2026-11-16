@@ -259,7 +259,7 @@
 
 {% block javascripts %}
 {% if can_note %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     $('#planning-note-modal').modal({ closable: true });
 
@@ -283,7 +283,7 @@ $(function() {
 </script>
 {% endif %}
 {% if can_declare or can_fill_in %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     var leadsLabel = {{ _T("You lead:", "courses")|json_encode|raw }};
     var otherLeadsLabel = {{ _T("Leads:", "courses")|json_encode|raw }};

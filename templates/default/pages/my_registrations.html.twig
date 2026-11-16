@@ -1043,7 +1043,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     // Browse filters (client-side, plain HTML <select>s).
     var $today = $('#browse_date_from').val();

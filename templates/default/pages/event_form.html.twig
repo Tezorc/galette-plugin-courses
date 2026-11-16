@@ -314,7 +314,7 @@
 {% endblock %}
 
 {% block javascripts %}
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(function() {
             var slotIndex = {{ (event.getSlots()|length > 0) ? event.getSlots()|length : 1 }};
 

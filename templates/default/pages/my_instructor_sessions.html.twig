@@ -645,7 +645,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     $('.ui.progress').progress();
 

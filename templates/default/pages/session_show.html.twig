@@ -49,8 +49,7 @@
                     <div class="courses-session-header-actions">
                         <a href="{{ url_for('coursesSessions') }}"
                            class="ui small basic inverted button courses-header-action-btn courses-back-btn"
-                           title="{{ _T("Back", "courses") }}"
-                           onclick="if (window.history.length > 1) { window.history.back(); return false; }">
+                           title="{{ _T("Back", "courses") }}">
                             <i class="arrow left icon" aria-hidden="true"></i>
                             <span class="courses-header-action-label">{{ _T("Back", "courses") }}</span>
                         </a>
@@ -1017,7 +1016,7 @@
                                                             form="cancel-reg-{{ reg.getId() }}"
                                                             class="ui mini red icon button"
                                                             title="{{ _T("Cancel registration", "courses") }}"
-                                                            onclick="return confirm('{{ _T("Cancel this registration?", "courses")|e('js') }}');">
+                                                            data-confirm="{{ _T("Cancel this registration?", "courses") }}">
                                                         <i class="times icon" aria-hidden="true"></i>
                                                     </button>
                                                 </td>
@@ -1044,7 +1043,7 @@
                                                     form="cancel-reg-{{ reg.getId() }}"
                                                     class="ui mini red icon button"
                                                     title="{{ _T("Cancel registration", "courses") }}"
-                                                    onclick="return confirm('{{ _T("Cancel this registration?", "courses")|e('js') }}');">
+                                                    data-confirm="{{ _T("Cancel this registration?", "courses") }}">
                                                 <i class="times icon" aria-hidden="true"></i>
                                             </button>
                                         </div>
@@ -1265,8 +1264,21 @@
 {% endblock %}
 
 {% block javascripts %}
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(function() {
+            // Inline handlers are blocked by the CSP of Galette 1.4: bound here.
+            $(document).on('click', '.courses-back-btn', function(e) {
+                if (window.history.length > 1) {
+                    e.preventDefault();
+                    window.history.back();
+                }
+            });
+            $(document).on('click', '[data-confirm]', function(e) {
+                if (!window.confirm($(this).attr('data-confirm'))) {
+                    e.preventDefault();
+                }
+            });
+
             $('.ui.progress').progress();
             $('.ui.dropdown').dropdown();
 

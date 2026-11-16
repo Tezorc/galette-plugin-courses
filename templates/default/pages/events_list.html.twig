@@ -166,7 +166,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     // Auto-soumettre le formulaire quand le type change
     // → le serveur recalcule la liste des noms filtrés par type

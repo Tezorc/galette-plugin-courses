@@ -71,7 +71,8 @@
                     {% for var in tpl.getVars() %}
                         <button type="button"
                                 class="mailtpl-var-pill"
-                                onclick="insertVar('tbody_{{ ref }}', '{{ var }}')"
+                                data-target="tbody_{{ ref }}"
+                                data-var="{{ var }}"
                                 title="{{ _T("Click to insert at cursor", "courses") }}">{{ "{" ~ var ~ "}" }}</button>
                     {% endfor %}
                 </div>
@@ -170,9 +171,14 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     $('#mailtpl-select').dropdown();
+
+    // Variable pills: insert the variable at the cursor (no inline handler, CSP)
+    $(document).on('click', '.mailtpl-var-pill', function() {
+        insertVar($(this).attr('data-target'), $(this).attr('data-var'));
+    });
 
     // Dropdown change → switch pane
     $('#mailtpl-select').on('change', function() {

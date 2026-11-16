@@ -235,7 +235,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     var today = new Date().toISOString().slice(0, 10);
 

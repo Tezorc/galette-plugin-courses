@@ -17,7 +17,7 @@
  # along with Galette Courses Plugin. If not, see <http://www.gnu.org/licenses/>.
  #}
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     // Initialize all progress bars
     $('.ui.progress').progress();

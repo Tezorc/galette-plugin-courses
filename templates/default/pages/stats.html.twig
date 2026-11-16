@@ -433,7 +433,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 $(function() {
     // Sections repliables (membres actifs, moniteurs, membres inactifs).
     // Convention : chevron sans .rotated = section fermee. Les 3 sont fermees
@@ -495,7 +495,7 @@ $(function() {
     });
 });
 </script>
-<script type="module">
+<script type="module" nonce="{{ csp_nonce() }}">
 {% if stats.registrations_by_month|length > 0 %}
 var ctxMonth = document.getElementById('registrationsByMonthChart');
 if (ctxMonth) {
