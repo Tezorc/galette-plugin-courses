@@ -36,6 +36,7 @@ return new PluginDefinition(
     version: '0.7.2-dev',
     compver: '1.4.0',
     route: 'courses',
+    repository: 'Tezorc/galette-plugin-courses',
     date: '2026-11-16',
     dbver: 0.7,
     acls: [
