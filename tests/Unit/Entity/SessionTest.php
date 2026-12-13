@@ -133,6 +133,18 @@ final class SessionTest extends TestCase
         self::assertMatchesRegularExpression('/avr/iu', $out);
     }
 
+    /**
+     * Emails pass the association language: it wins over the active locale
+     * (en_US in cron, or the language a member browses in).
+     */
+    public function testGetFormattedDateShortExplicitLocaleWins(): void
+    {
+        \Locale::setDefault('en_US');
+        $session = $this->makeSessionWithDate('2026-04-27');
+        self::assertMatchesRegularExpression('/avr/iu', $session->getFormattedDateShort('fr_FR.utf8'));
+        self::assertMatchesRegularExpression('/Apr/u', $session->getFormattedDateShort());
+    }
+
     public function testGetFormattedDateShortFollowsLocaleEn(): void
     {
         \Locale::setDefault('en_US');

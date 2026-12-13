@@ -295,44 +295,64 @@ class MailTemplate
         };
     }
 
-    public static function getDefaultSubject(string $ref): string
+    /**
+     * Default text, translated by $translate when given: emails pass the
+     * association-language translator (CourseNotification::tr()), so that a
+     * cron run or a member browsing in another language does not change the
+     * language of the mail. Without it, _T() (current request language), as
+     * the template admin page wants.
+     *
+     * @param (callable(string): string)|null $translate
+     */
+    public static function getDefaultSubject(string $ref, ?callable $translate = null): string
     {
+        $t = $translate ?? static fn(string $s): string => _T($s, 'courses');
         return match ($ref) {
-            self::REF_SUBMISSION         => _T('[Courses] Event submitted for validation: {event_name}', 'courses'),
-            self::REF_VALIDATION         => _T('[Courses] Your event has been validated: {event_name}', 'courses'),
-            self::REF_REJECTION          => _T('[Courses] Your event has been rejected: {event_name}', 'courses'),
-            self::REF_NEW_SESSIONS_MANAGER => _T('[Courses] New sessions — volunteer as instructor: {event_name}', 'courses'),
-            self::REF_DAILY_DIGEST_MANAGER => _T('[Courses] Sessions awaiting an instructor', 'courses'),
-            self::REF_WAITLIST_PROMOTION  => _T('[Courses] You have been registered: {event_name}', 'courses'),
-            self::REF_INSTRUCTOR_ASSIGNED => _T('[Courses] Séance ouverte : {event_name}', 'courses'),
-            self::REF_SESSION_OPEN        => _T('[Courses] Séance ouverte aux inscriptions : {event_name}', 'courses'),
-            self::REF_WEEKLY_DIGEST_MEMBER => _T('[Courses] Vos prochaines séances', 'courses'),
-            self::REF_CANCELLATION            => _T('[Courses] Session cancelled: {event_name}', 'courses'),
-            self::REF_WAITLIST_CANCELLATION   => _T('[Courses] Session cancelled: {event_name}', 'courses'),
-            self::REF_INSTRUCTOR_ABSENCE      => _T('[Courses] Instructor needed: {event_name} on {session_date}', 'courses'),
-            self::REF_INSTRUCTOR_SOLICITATION => _T('[Courses] Could you lead {event_name} on {session_date}?', 'courses'),
-            self::REF_SOLICITATION_ANSWER     => _T('[Courses] {instructor_name} {answer}: {event_name} on {session_date}', 'courses'),
+            self::REF_SUBMISSION         => $t('[Courses] Event submitted for validation: {event_name}'),
+            self::REF_VALIDATION         => $t('[Courses] Your event has been validated: {event_name}'),
+            self::REF_REJECTION          => $t('[Courses] Your event has been rejected: {event_name}'),
+            self::REF_NEW_SESSIONS_MANAGER => $t('[Courses] New sessions — volunteer as instructor: {event_name}'),
+            self::REF_DAILY_DIGEST_MANAGER => $t('[Courses] Sessions awaiting an instructor'),
+            self::REF_WAITLIST_PROMOTION  => $t('[Courses] You have been registered: {event_name}'),
+            self::REF_INSTRUCTOR_ASSIGNED => $t('[Courses] Séance ouverte : {event_name}'),
+            self::REF_SESSION_OPEN        => $t('[Courses] Séance ouverte aux inscriptions : {event_name}'),
+            self::REF_WEEKLY_DIGEST_MEMBER => $t('[Courses] Vos prochaines séances'),
+            self::REF_CANCELLATION            => $t('[Courses] Session cancelled: {event_name}'),
+            self::REF_WAITLIST_CANCELLATION   => $t('[Courses] Session cancelled: {event_name}'),
+            self::REF_INSTRUCTOR_ABSENCE      => $t('[Courses] Instructor needed: {event_name} on {session_date}'),
+            self::REF_INSTRUCTOR_SOLICITATION => $t('[Courses] Could you lead {event_name} on {session_date}?'),
+            self::REF_SOLICITATION_ANSWER     => $t('[Courses] {instructor_name} {answer}: {event_name} on {session_date}'),
             default                           => '{event_name}',
         };
     }
 
-    public static function getDefaultBody(string $ref): string
+    /**
+     * Default text, translated by $translate when given: emails pass the
+     * association-language translator (CourseNotification::tr()), so that a
+     * cron run or a member browsing in another language does not change the
+     * language of the mail. Without it, _T() (current request language), as
+     * the template admin page wants.
+     *
+     * @param (callable(string): string)|null $translate
+     */
+    public static function getDefaultBody(string $ref, ?callable $translate = null): string
     {
+        $t = $translate ?? static fn(string $s): string => _T($s, 'courses');
         return match ($ref) {
-            self::REF_SUBMISSION         => _T("Hello,\n\n{creator_name} has submitted the event \"{event_name}\" for validation.\n\nPlease log in and review it from the event management page.", 'courses'),
-            self::REF_VALIDATION         => _T("Hello,\n\nGreat news! Your event \"{event_name}\" has been validated and is now open for member registration.\n\nThank you for your contribution!", 'courses'),
-            self::REF_REJECTION          => _T("Hello,\n\nUnfortunately your event \"{event_name}\" could not be validated as submitted and has been set back to draft.\n\nFeel free to update it and resubmit it for validation.", 'courses'),
-            self::REF_NEW_SESSIONS_MANAGER => _T("Hello,\n\nNew sessions have been planned for \"{event_name}\":{event_description}{dates_list}\n\nIf you wish to lead one of these sessions, log in and volunteer as instructor from the session detail page.\n\nThank you!", 'courses'),
-            self::REF_DAILY_DIGEST_MANAGER => _T("Hello,\n\nThe sessions listed below currently have no instructor assigned.\nIf you would like to lead one of them, log in and volunteer from the session detail page — your presence is always welcome.\n\n{events_block}\nThank you for your involvement!", 'courses'),
-            self::REF_WAITLIST_PROMOTION  => _T("Hello,\n\nGreat news! A spot has opened up and you have been automatically registered for the following session:\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nLog in to your member account to view your registrations.\n\nSee you soon!", 'courses'),
-            self::REF_INSTRUCTOR_ASSIGNED => _T("Bonjour,\n\nBonne nouvelle ! La séance suivante est désormais ouverte :\n\n\"{event_name}\" — {session_date} ({session_time})\nMoniteur : {instructor_name}{event_description}\n\nInscrivez-vous dès maintenant pour confirmer votre présence.\n\nÀ bientôt !", 'courses'),
-            self::REF_SESSION_OPEN        => _T("Bonjour,\n\nLa séance suivante est ouverte aux inscriptions :\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nAucun moniteur n'est encore affecté, mais les inscriptions sont ouvertes pour cette séance. Vous serez prévenu(e) dès qu'un moniteur se sera porté volontaire.\n\nInscrivez-vous dès maintenant pour confirmer votre présence.\n\nÀ bientôt !", 'courses'),
-            self::REF_WEEKLY_DIGEST_MEMBER => _T("Bonjour,\n\nVoici les prochaines séances ouvertes aux inscriptions :\n\n{events_block}\nConnectez-vous pour vous inscrire dès que possible — les places sont limitées.\n\nÀ bientôt !", 'courses'),
-            self::REF_CANCELLATION            => _T("Hello,\n\nUnfortunately the session \"{event_name}\" scheduled for {session_date} ({session_time}) has been cancelled.{reason_block}{comment_block}{event_description}\n\nWe apologize for the inconvenience and look forward to seeing you at a future session.", 'courses'),
-            self::REF_WAITLIST_CANCELLATION   => _T("Hello,\n\nThe session \"{event_name}\" scheduled for {session_date} ({session_time}) has been cancelled.{reason_block}{comment_block}{event_description}\n\nYou were on the waitlist for this session. Your registration request has been removed.\n\nWe apologize for the inconvenience and look forward to seeing you at a future session.", 'courses'),
-            self::REF_INSTRUCTOR_ABSENCE      => _T("Hello,\n\n{instructor_name} will not be able to lead the session \"{event_name}\" on {session_date} ({session_time}) and has withdrawn as instructor.{reason_block}\n\nThis session has no instructor any more. If you can lead it, log in and volunteer from the session detail page. Otherwise, a replacement will have to be found or the session cancelled.\n\nThank you!", 'courses'),
-            self::REF_INSTRUCTOR_SOLICITATION => _T("Hello,\n\n{requester_name} would like you to lead the following session:\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nLog in and answer from My instructor sessions, tab \"Volunteer for a session\": accept, and you are assigned at once, or decline.\n\nThank you!", 'courses'),
-            self::REF_SOLICITATION_ANSWER     => _T("Hello,\n\n{instructor_name} {answer} your request to lead the session \"{event_name}\" on {session_date} ({session_time}).\n\nThank you!", 'courses'),
+            self::REF_SUBMISSION         => $t("Hello,\n\n{creator_name} has submitted the event \"{event_name}\" for validation.\n\nPlease log in and review it from the event management page."),
+            self::REF_VALIDATION         => $t("Hello,\n\nGreat news! Your event \"{event_name}\" has been validated and is now open for member registration.\n\nThank you for your contribution!"),
+            self::REF_REJECTION          => $t("Hello,\n\nUnfortunately your event \"{event_name}\" could not be validated as submitted and has been set back to draft.\n\nFeel free to update it and resubmit it for validation."),
+            self::REF_NEW_SESSIONS_MANAGER => $t("Hello,\n\nNew sessions have been planned for \"{event_name}\":{event_description}{dates_list}\n\nIf you wish to lead one of these sessions, log in and volunteer as instructor from the session detail page.\n\nThank you!"),
+            self::REF_DAILY_DIGEST_MANAGER => $t("Hello,\n\nThe sessions listed below currently have no instructor assigned.\nIf you would like to lead one of them, log in and volunteer from the session detail page — your presence is always welcome.\n\n{events_block}\nThank you for your involvement!"),
+            self::REF_WAITLIST_PROMOTION  => $t("Hello,\n\nGreat news! A spot has opened up and you have been automatically registered for the following session:\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nLog in to your member account to view your registrations.\n\nSee you soon!"),
+            self::REF_INSTRUCTOR_ASSIGNED => $t("Bonjour,\n\nBonne nouvelle ! La séance suivante est désormais ouverte :\n\n\"{event_name}\" — {session_date} ({session_time})\nMoniteur : {instructor_name}{event_description}\n\nInscrivez-vous dès maintenant pour confirmer votre présence.\n\nÀ bientôt !"),
+            self::REF_SESSION_OPEN        => $t("Bonjour,\n\nLa séance suivante est ouverte aux inscriptions :\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nAucun moniteur n'est encore affecté, mais les inscriptions sont ouvertes pour cette séance. Vous serez prévenu(e) dès qu'un moniteur se sera porté volontaire.\n\nInscrivez-vous dès maintenant pour confirmer votre présence.\n\nÀ bientôt !"),
+            self::REF_WEEKLY_DIGEST_MEMBER => $t("Bonjour,\n\nVoici les prochaines séances ouvertes aux inscriptions :\n\n{events_block}\nConnectez-vous pour vous inscrire dès que possible — les places sont limitées.\n\nÀ bientôt !"),
+            self::REF_CANCELLATION            => $t("Hello,\n\nUnfortunately the session \"{event_name}\" scheduled for {session_date} ({session_time}) has been cancelled.{reason_block}{comment_block}{event_description}\n\nWe apologize for the inconvenience and look forward to seeing you at a future session."),
+            self::REF_WAITLIST_CANCELLATION   => $t("Hello,\n\nThe session \"{event_name}\" scheduled for {session_date} ({session_time}) has been cancelled.{reason_block}{comment_block}{event_description}\n\nYou were on the waitlist for this session. Your registration request has been removed.\n\nWe apologize for the inconvenience and look forward to seeing you at a future session."),
+            self::REF_INSTRUCTOR_ABSENCE      => $t("Hello,\n\n{instructor_name} will not be able to lead the session \"{event_name}\" on {session_date} ({session_time}) and has withdrawn as instructor.{reason_block}\n\nThis session has no instructor any more. If you can lead it, log in and volunteer from the session detail page. Otherwise, a replacement will have to be found or the session cancelled.\n\nThank you!"),
+            self::REF_INSTRUCTOR_SOLICITATION => $t("Hello,\n\n{requester_name} would like you to lead the following session:\n\n\"{event_name}\" — {session_date} ({session_time}){event_description}\n\nLog in and answer from My instructor sessions, tab \"Volunteer for a session\": accept, and you are assigned at once, or decline.\n\nThank you!"),
+            self::REF_SOLICITATION_ANSWER     => $t("Hello,\n\n{instructor_name} {answer} your request to lead the session \"{event_name}\" on {session_date} ({session_time}).\n\nThank you!"),
             default                           => '',
         };
     }

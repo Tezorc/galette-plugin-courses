@@ -595,10 +595,12 @@ class Session
     /**
      * Returns date formatted in the active locale's medium style
      * (e.g. "27 avr. 2026" in fr_FR, "Apr 27, 2026" in en_US).
+     *
+     * $locale overrides the active one: emails pass the association language.
      */
-    public function getFormattedDateShort(): string
+    public function getFormattedDateShort(?string $locale = null): string
     {
-        return (string)self::dateFormatter(\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE)
+        return (string)self::dateFormatter(\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE, null, $locale)
             ->format(strtotime($this->session_date));
     }
 
@@ -662,9 +664,10 @@ class Session
     private static function dateFormatter(
         ?int $dateType,
         ?int $timeType,
-        ?string $pattern = null
+        ?string $pattern = null,
+        ?string $locale = null
     ): \IntlDateFormatter {
-        $locale = self::currentLocale();
+        $locale = $locale !== null && $locale !== '' ? $locale : self::currentLocale();
         $fmt = new \IntlDateFormatter(
             $locale,
             $dateType ?? \IntlDateFormatter::NONE,
