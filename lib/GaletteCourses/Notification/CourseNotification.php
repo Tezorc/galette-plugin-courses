@@ -947,7 +947,7 @@ class CourseNotification
         $recipients = $this->expandRecipientsToFamily($recipients);
 
         $reasonBlock  = $reason !== null
-            ? "\n\n" . $this->tr('Reason: ') . $session->getCancellationReasonLabel()
+            ? "\n\n" . $this->tr('Reason: ') . $session->getCancellationReasonLabel(fn(string $s): string => $this->tr($s))
             : '';
         $commentBlock = !empty($comment)
             ? "\n" . $this->tr('Comment: ') . $comment
@@ -982,7 +982,7 @@ class CourseNotification
         $recipients = $this->expandRecipientsToFamily($recipients);
 
         $reasonBlock  = $reason !== null
-            ? "\n\n" . $this->tr('Reason: ') . $session->getCancellationReasonLabel()
+            ? "\n\n" . $this->tr('Reason: ') . $session->getCancellationReasonLabel(fn(string $s): string => $this->tr($s))
             : '';
         $commentBlock = !empty($comment)
             ? "\n" . $this->tr('Comment: ') . $comment
