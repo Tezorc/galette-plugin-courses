@@ -477,7 +477,7 @@ Quand une seance est pleine, un adherent peut rejoindre la liste d'attente :
 4. Cliquer pour rejoindre la file — la position est affichee (ex: "position 3")
 5. Pour quitter la file : cliquer sur le bouton orange **"Quitter la liste d'attente"**
 
-**Promotion automatique** : quand un inscrit se desinscrit, le premier en file d'attente est automatiquement inscrit et recoit un email de notification.
+**Promotion automatique** : quand un inscrit se desinscrit, le premier en file d'attente est automatiquement inscrit et recoit un email de notification, **a condition qu'une place soit vraiment libre** (branche Galette 1.4). Exemple : un cours de 10 places compte 11 inscrits parce que la gestion a promu quelqu'un a la main ; un desistement ramene a 10/10, le cours reste plein et personne n'est promu automatiquement. Le premier de la file attend le desistement suivant, ou la gestion le promeut a la main (bouton de promotion, qui ne verifie pas la capacite). Avant, la promotion se faisait quand meme et la surreservation se prolongeait.
 
 **Suivi depuis "Mes inscriptions"** (Phase 67) : toutes les seances ou vous (ou un de vos membres rattaches) etes en liste d'attente apparaissent dans un bloc dedie **"Sur liste d'attente"** entre la grille "Upcoming" et les seances passees. Chaque carte affiche le numero de position, le nom du membre concerne (si ce n'est pas vous-meme) et un bouton orange "Quitter la liste d'attente" -- valable aussi pour les membres rattaches (le retrait passe par `coursesDoParentLeaveWaitlist`).
 
