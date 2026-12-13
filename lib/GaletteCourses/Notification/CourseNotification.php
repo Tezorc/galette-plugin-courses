@@ -27,6 +27,7 @@ use Galette\Core\Db;
 use Galette\Core\GaletteMail;
 use Galette\Core\History;
 use Galette\Core\I18n;
+use Galette\Core\ObjectFactory;
 use Galette\Core\Preferences;
 use Galette\Core\Translator;
 use Galette\Entity\Adherent;
@@ -61,6 +62,29 @@ class CourseNotification
     public static function useTranslator(?Translator $translator): void
     {
         self::$translator = $translator;
+    }
+
+    /**
+     * Galette object factory, handed over by the plugin class too: in 1.4 a
+     * GaletteMail takes five injected services and is built through it.
+     */
+    private static ?ObjectFactory $factory = null;
+
+    public static function useFactory(?ObjectFactory $factory): void
+    {
+        self::$factory = $factory;
+    }
+
+    private function newMail(): GaletteMail
+    {
+        if (self::$factory === null) {
+            throw new \LogicException('Galette object factory not available: cannot build a mail.');
+        }
+        $mail = self::$factory->make(GaletteMail::class);
+        if (!$mail instanceof GaletteMail) {
+            throw new \LogicException('The object factory did not return a GaletteMail.');
+        }
+        return $mail;
     }
 
     public function __construct(
@@ -1603,7 +1627,7 @@ class CourseNotification
             }
 
             try {
-                $mail = new GaletteMail($this->preferences);
+                $mail = $this->newMail();
                 $mail->setSubject($recipientSubject);
                 $mail->setRecipients($recipientTo);
                 $mail->setMessage($personalBody);

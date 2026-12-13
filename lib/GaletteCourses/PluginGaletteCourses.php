@@ -27,6 +27,7 @@ use Galette\Core\Db;
 use Galette\Core\GalettePlugin;
 use Galette\Core\I18n;
 use Galette\Core\Login;
+use Galette\Core\ObjectFactory;
 use Galette\Core\Translator;
 use Galette\Core\Plugins\MenuProviderInterface;
 use Galette\Core\Plugins\DashboardProviderInterface;
@@ -54,7 +55,9 @@ class PluginGaletteCourses extends GalettePlugin implements
      *
      * Nor does it set $translator and $i18n: they are handed here to the
      * classes that need them outside a controller, the email translation
-     * (CourseNotification::tr()) and the locale of dates (Session). The core
+     * (CourseNotification::tr()) and the locale of dates (Session). The
+     * object factory goes to CourseNotification as well, which builds its
+     * GaletteMail through it (five injected services in 1.4). The core
      * builds this class while loading plugins, on every request, cron
      * included, before any of them runs.
      */
@@ -62,9 +65,11 @@ class PluginGaletteCourses extends GalettePlugin implements
         private readonly Login $login,
         private readonly Db $zdb,
         Translator $translator,
-        I18n $i18n
+        I18n $i18n,
+        ObjectFactory $factory
     ) {
         CourseNotification::useTranslator($translator);
+        CourseNotification::useFactory($factory);
         Session::useI18n($i18n);
     }
 
