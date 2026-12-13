@@ -27,7 +27,6 @@ use Analog\Analog;
 use Galette\Core\Db;
 use Galette\Core\History;
 use Galette\Core\Preferences;
-use Galette\Entity\Adherent;
 use GaletteCourses\Entity\Session;
 use GaletteCourses\Entity\SessionInstructor;
 use GaletteCourses\Notification\CourseNotification;
@@ -89,7 +88,6 @@ final class InstructorWithdrawal
         }
 
         try {
-            $instructorMember = new Adherent($this->zdb, $memberId);
             $notification = new CourseNotification(
                 $this->zdb,
                 $this->preferences,
@@ -97,7 +95,7 @@ final class InstructorWithdrawal
                 new MemberPreferences($this->zdb),
                 $this->history
             );
-            $notification->notifyInstructorAbsence($session, $event, $memberId, (string)$instructorMember->sname, $reason);
+            $notification->notifyInstructorAbsence($session, $event, $memberId, MemberInfo::sname($this->zdb, $memberId), $reason);
         } catch (Throwable $e) {
             Analog::log(
                 'Instructor #' . $memberId . ' withdrawn from session #' . (int)$session->getId()

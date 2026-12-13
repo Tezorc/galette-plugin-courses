@@ -25,13 +25,13 @@ namespace GaletteCourses\Controllers;
 
 use Galette\Controllers\AbstractController;
 use Galette\Core\PluginControllerTrait;
-use Galette\Entity\Adherent;
 use GaletteCourses\Entity\Event;
 use GaletteCourses\Entity\InstructorAvailability;
 use GaletteCourses\Entity\InstructorSolicitation;
 use GaletteCourses\Entity\Session;
 use GaletteCourses\Entity\SessionInstructor;
 use GaletteCourses\HistoryLabel;
+use GaletteCourses\MemberInfo;
 use GaletteCourses\MemberPreferences;
 use GaletteCourses\Notification\CourseNotification;
 use GaletteCourses\PluginPreferences;
@@ -144,7 +144,7 @@ class InstructorSolicitationController extends AbstractController
         );
 
         $requester = (int)$this->login->id > 0
-            ? (string)(new Adherent($this->zdb, (int)$this->login->id))->sname
+            ? MemberInfo::sname($this->zdb, (int)$this->login->id)
             : _T('The club', 'courses');
         $mailed = $this->notifier()->notifyInstructorSolicitation($session, $event, $memberId, $requester);
 
@@ -207,7 +207,7 @@ class InstructorSolicitationController extends AbstractController
             )
         );
 
-        $instructorName = (string)(new Adherent($this->zdb, $memberId))->sname;
+        $instructorName = MemberInfo::sname($this->zdb, $memberId);
         $notifier = $this->notifier();
         // Same follow-up as a volunteer on an instructor-less session: the
         // members are told (weekly digest) that the session now has its instructor.
@@ -252,7 +252,7 @@ class InstructorSolicitationController extends AbstractController
                 $session,
                 $session->getEvent(),
                 $solicitation->getRequestedBy(),
-                (string)(new Adherent($this->zdb, $memberId))->sname,
+                MemberInfo::sname($this->zdb, $memberId),
                 false
             );
         }

@@ -36,6 +36,7 @@ use GaletteCourses\Entity\Waitlist;
 use GaletteCourses\Filters\RegistrationsList;
 use GaletteCourses\Filters\SessionsList;
 use GaletteCourses\HistoryLabel;
+use GaletteCourses\MemberInfo;
 use GaletteCourses\MemberPreferences;
 use GaletteCourses\Notification\CourseNotification;
 use GaletteCourses\PluginPreferences;
@@ -604,10 +605,10 @@ class RegistrationsController extends AbstractController
         $ineligible_members = [];
 
         try {
-            $currentAdherent = new Adherent($this->zdb, $member_id);
+            $currentInfo = MemberInfo::get($this->zdb, $member_id);
             $reg_members[$member_id] = [
-                'name'     => $currentAdherent->sname ?? '',
-                'nickname' => !empty($currentAdherent->nickname) ? (string)$currentAdherent->nickname : '',
+                'name'     => $currentInfo['sname'] ?? '',
+                'nickname' => $currentInfo['nickname'] ?? '',
             ];
             $parentDisplay = $this->formatMemberDisplayName(
                 $reg_members[$member_id]['name'],
@@ -623,10 +624,10 @@ class RegistrationsController extends AbstractController
                 }
                 $member_ids[]   = $childId;
                 $children_ids[] = $childId;
-                $childAdherent = new Adherent($this->zdb, $childId);
+                $childInfo = MemberInfo::get($this->zdb, $childId);
                 $reg_members[$childId] = [
-                    'name'     => $childAdherent->sname ?? '',
-                    'nickname' => !empty($childAdherent->nickname) ? (string)$childAdherent->nickname : '',
+                    'name'     => $childInfo['sname'] ?? '',
+                    'nickname' => $childInfo['nickname'] ?? '',
                 ];
                 $childDisplay = $this->formatMemberDisplayName(
                     $reg_members[$childId]['name'],
@@ -1151,14 +1152,12 @@ class RegistrationsController extends AbstractController
                 }
             }
             if (!isset($members[$reg->getMemberId()])) {
-                try {
-                    $adherent = new Adherent($this->zdb, $reg->getMemberId());
-                    $members[$reg->getMemberId()] = $adherent->sname;
-                    if (!empty($adherent->nickname)) {
-                        $nicknames[$reg->getMemberId()] = $adherent->nickname;
-                    }
-                } catch (\Throwable $e) {
-                    $members[$reg->getMemberId()] = _T('Unknown member', 'courses');
+                $info = MemberInfo::get($this->zdb, $reg->getMemberId());
+                $members[$reg->getMemberId()] = $info !== null && $info['sname'] !== ''
+                    ? $info['sname']
+                    : _T('Unknown member', 'courses');
+                if (!empty($info['nickname'])) {
+                    $nicknames[$reg->getMemberId()] = $info['nickname'];
                 }
             }
         }
@@ -1474,16 +1473,8 @@ class RegistrationsController extends AbstractController
         }
 
         // Phase 47.2: child must also be active + non-"non-member" + a jour
-        $childDisplay = '';
-        try {
-            $childAdherent = new Adherent($this->zdb, $child_id);
-            $childDisplay = $this->formatMemberDisplayName(
-                (string)($childAdherent->sname ?? ''),
-                !empty($childAdherent->nickname) ? (string)$childAdherent->nickname : ''
-            );
-        } catch (\Throwable) {
-            // fall back to empty display name
-        }
+        $childInfo = MemberInfo::get($this->zdb, $child_id);
+        $childDisplay = $this->formatMemberDisplayName($childInfo['sname'] ?? '', $childInfo['nickname'] ?? '');
         $err = $this->getMemberEligibilityError($child_id, $childDisplay);
         if ($err !== null) {
             $this->flash->addMessage('error_detected', $err);
@@ -1639,16 +1630,8 @@ class RegistrationsController extends AbstractController
         }
 
         // Child must be active + non-"non-member" + a jour (Phase 47.2)
-        $childDisplay = '';
-        try {
-            $childAdherent = new Adherent($this->zdb, $child_id);
-            $childDisplay = $this->formatMemberDisplayName(
-                (string)($childAdherent->sname ?? ''),
-                !empty($childAdherent->nickname) ? (string)$childAdherent->nickname : ''
-            );
-        } catch (\Throwable) {
-            // fall back to empty display name
-        }
+        $childInfo = MemberInfo::get($this->zdb, $child_id);
+        $childDisplay = $this->formatMemberDisplayName($childInfo['sname'] ?? '', $childInfo['nickname'] ?? '');
         $err = $this->getMemberEligibilityError($child_id, $childDisplay);
         if ($err !== null) {
             $this->flash->addMessage('error_detected', $err);
@@ -1782,16 +1765,8 @@ class RegistrationsController extends AbstractController
         }
 
         // Phase 47.2: enforce member eligibility (active + status + cotisation).
-        $targetDisplay = '';
-        try {
-            $targetAdherent = new Adherent($this->zdb, $member_id);
-            $targetDisplay = $this->formatMemberDisplayName(
-                (string)($targetAdherent->sname ?? ''),
-                !empty($targetAdherent->nickname) ? (string)$targetAdherent->nickname : ''
-            );
-        } catch (\Throwable) {
-            // fall back to empty display name
-        }
+        $targetInfo = MemberInfo::get($this->zdb, $member_id);
+        $targetDisplay = $this->formatMemberDisplayName($targetInfo['sname'] ?? '', $targetInfo['nickname'] ?? '');
         $err = $this->getMemberEligibilityError($member_id, $targetDisplay);
         if ($err !== null) {
             $this->flash->addMessage('error_detected', $err);

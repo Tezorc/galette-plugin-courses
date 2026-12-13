@@ -35,6 +35,7 @@ use GaletteCourses\Entity\MailTemplate;
 use GaletteCourses\Entity\Registration;
 use GaletteCourses\Entity\Session;
 use GaletteCourses\MemberPreferences;
+use GaletteCourses\MemberInfo;
 use GaletteCourses\PluginPreferences;
 use Analog\Analog;
 use Throwable;
@@ -1236,16 +1237,12 @@ class CourseNotification
             return [];
         }
 
-        try {
-            $adherent = new Adherent($this->zdb, $creator_id);
-            if (!empty($adherent->email)) {
-                return [(string)$adherent->email => [
-                    'name'      => (string)$adherent->sname,
-                    'member_id' => $creator_id,
-                ]];
-            }
-        } catch (Throwable $e) {
-            Analog::log('Error getting creator email: ' . $e->getMessage(), Analog::ERROR);
+        $creator = MemberInfo::get($this->zdb, $creator_id);
+        if ($creator !== null && $creator['email'] !== '') {
+            return [$creator['email'] => [
+                'name'      => $creator['sname'],
+                'member_id' => $creator_id,
+            ]];
         }
         return [];
     }
@@ -1493,12 +1490,8 @@ class CourseNotification
         if ($memberId <= 0) {
             return $this->tr('Administrator');
         }
-        try {
-            $adherent = new Adherent($this->zdb, $memberId);
-            return $adherent->sname;
-        } catch (Throwable $e) {
-            return $this->tr('Unknown member');
-        }
+        $sname = MemberInfo::sname($this->zdb, $memberId);
+        return $sname !== '' ? $sname : $this->tr('Unknown member');
     }
 
     /**
