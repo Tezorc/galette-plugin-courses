@@ -266,7 +266,7 @@ class EventsController extends AbstractPluginController
                 'page_title' => $event->getId() === null ? _T('New event', 'courses') : _T('Edit event', 'courses'),
                 'event' => $event,
                 'event_types' => EventType::getList($this->zdb),
-                'groups' => Groups::getSimpleList(),
+                'groups' => Groups::getSimpleList($this->zdb),
             ]
         );
         return $response;

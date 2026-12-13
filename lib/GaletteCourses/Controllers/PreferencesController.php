@@ -70,7 +70,7 @@ class PreferencesController extends AbstractController
             'cron_token'            => $pluginPrefs->getCronToken(),
             'cron_base_url'         => $cronBaseUrl,
             'weekly_digest_day'     => $pluginPrefs->getWeeklyDigestDay(),
-            'groups'                => Groups::getSimpleList(),
+            'groups'                => Groups::getSimpleList($this->zdb),
             'instructor_groups'     => $pluginPrefs->getInstructorGroupIds(),
             'is_admin'              => $this->login->isAdmin() || $this->login->isSuperAdmin(),
         ];
