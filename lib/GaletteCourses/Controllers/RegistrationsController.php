@@ -1834,12 +1834,21 @@ class RegistrationsController extends AbstractController
                         sprintf(_T('waitlist position %d', 'courses'), $waitlist->getPosition())
                     )
                 );
+                // The session may still have spots, just not enough for the
+                // whole party: say so rather than "full".
                 $this->flash->addMessage(
                     'success_detected',
-                    sprintf(
-                        _T('Session is full. Member added to the waitlist (position %d).', 'courses'),
-                        $waitlist->getPosition()
-                    )
+                    $session->isFull()
+                        ? sprintf(
+                            _T('Session is full. Member added to the waitlist (position %d).', 'courses'),
+                            $waitlist->getPosition()
+                        )
+                        : sprintf(
+                            _T('Only %1$d spot(s) left for %2$d person(s). Member added to the waitlist (position %3$d).', 'courses'),
+                            (int)$session->getRemainingSpots(),
+                            $nbPersons,
+                            $waitlist->getPosition()
+                        )
                 );
             } else {
                 $this->flash->addMessage('error_detected', _T('An error occurred adding the member to the waitlist.', 'courses'));
