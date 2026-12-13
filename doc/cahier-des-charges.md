@@ -692,7 +692,8 @@ Ces tests ont ete valides par mutation : casser le dedup par `session_id`, la br
 
 ### Evolution - Nombre de personnes par inscription (soiree de Noel)
 
-**Statut :** TERMINEE (branche `dev-galette-1.4` uniquement, `dbver` 0.8)
+**Statut :** TERMINEE (`dbver` 0.8). Developpee sur `dev-galette-1.4`, reportee le
+2026-12-13 sur `dev-galette-1.3` : la production tourne en Galette 1.3.4.
 
 - Demande utilisateur : creer un evenement qui n'est pas un cours, « une soiree
   de noel », ou « il faut pouvoir selectionner le nombre de personne presente »,
@@ -734,7 +735,7 @@ Ces tests ont ete valides par mutation : casser le dedup par `session_id`, la br
 
 ### Evolution - Statistiques : evenements de type « Autre » exclus
 
-**Statut :** TERMINEE (branche `dev-galette-1.4` uniquement)
+**Statut :** TERMINEE (`dev-galette-1.4` et `dev-galette-1.3`)
 
 - Demande utilisateur : « ne pas tenir compte des evenements "autres" pour les
   statistiques ». Une soiree de Noel ou une reunion n'est pas une activite :
