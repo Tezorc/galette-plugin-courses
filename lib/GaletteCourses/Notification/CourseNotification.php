@@ -938,7 +938,7 @@ class CourseNotification
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_WAITLIST_PROMOTION, [
             'event_name'        => $event->getName(),
             'event_description' => $this->buildDescriptionBlock($event->getDescription()),
-            'session_date'      => $session->getFormattedDateShort(),
+            'session_date'      => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'      => $session->getStartTime() . ' - ' . $session->getEndTime(),
         ]);
 
@@ -994,7 +994,7 @@ class CourseNotification
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_WAITLIST_CANCELLATION, [
             'event_name'        => $event->getName(),
             'event_description' => $this->buildDescriptionBlock($event->getDescription()),
-            'session_date'      => $session->getFormattedDateShort(),
+            'session_date'      => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'      => $session->getStartTime() . ' - ' . $session->getEndTime(),
             'reason_block'      => $reasonBlock,
             'comment_block'     => $commentBlock,
@@ -1029,7 +1029,7 @@ class CourseNotification
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_CANCELLATION, [
             'event_name'        => $event->getName(),
             'event_description' => $this->buildDescriptionBlock($event->getDescription()),
-            'session_date'      => $session->getFormattedDateShort(),
+            'session_date'      => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'      => $session->getStartTime() . ' - ' . $session->getEndTime(),
             'reason_block'      => $reasonBlock,
             'comment_block'     => $commentBlock,
@@ -1073,7 +1073,7 @@ class CourseNotification
 
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_INSTRUCTOR_ABSENCE, [
             'event_name'      => $event->getName(),
-            'session_date'    => $session->getFormattedDateShort(),
+            'session_date'    => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'    => $session->getStartTime() . ' - ' . $session->getEndTime(),
             'instructor_name' => $instructorName,
             'reason_block'    => $reasonBlock,
@@ -1103,7 +1103,7 @@ class CourseNotification
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_INSTRUCTOR_SOLICITATION, [
             'event_name'        => $event->getName(),
             'event_description' => $this->buildDescriptionBlock($event->getDescription()),
-            'session_date'      => $session->getFormattedDateShort(),
+            'session_date'      => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'      => $session->getStartTime() . ' - ' . $session->getEndTime(),
             'requester_name'    => $requesterName,
         ]);
@@ -1128,7 +1128,7 @@ class CourseNotification
 
         [$subject, $message] = $this->renderTemplate(MailTemplate::REF_SOLICITATION_ANSWER, [
             'event_name'      => $event->getName(),
-            'session_date'    => $session->getFormattedDateShort(),
+            'session_date'    => $session->getFormattedDateShort($this->getMailLocale()),
             'session_time'    => $session->getStartTime() . ' - ' . $session->getEndTime(),
             'instructor_name' => $instructorName,
             'answer'          => $accepted ? $this->tr('has accepted') : $this->tr('has declined'),
@@ -1152,10 +1152,20 @@ class CourseNotification
     protected function renderTemplate(string $ref, array $vars): array
     {
         $tpl = new MailTemplate($this->zdb);
-        $tpl->load($ref);
+        if ($tpl->load($ref)) {
+            // Custom template saved by an admin: used as written.
+            $subjectTpl = $tpl->getSubject();
+            $bodyTpl    = $tpl->getBody();
+        } else {
+            // Built-in default: in the association language, not the one of
+            // the request (en_US in cron, or the language a member browses in).
+            $translate  = fn(string $s): string => $this->tr($s);
+            $subjectTpl = MailTemplate::getDefaultSubject($ref, $translate);
+            $bodyTpl    = MailTemplate::getDefaultBody($ref, $translate);
+        }
 
-        $subject = MailTemplate::substitute($tpl->getSubject(), $vars);
-        $body    = MailTemplate::substitute($tpl->getBody(), $vars);
+        $subject = MailTemplate::substitute($subjectTpl, $vars);
+        $body    = MailTemplate::substitute($bodyTpl, $vars);
 
         return [$subject, $body];
     }
