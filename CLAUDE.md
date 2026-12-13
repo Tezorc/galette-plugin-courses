@@ -12,15 +12,24 @@ fatales (`$authenticate` indefini, menus muets, `csrf.html.twig` absent).
 
 | Branche | Coeur Galette | Cible de deploiement |
 |---|---|---|
-| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.1 depuis octobre 2026) et base de test locale, stack Docker `C:\dev\galette-nightly` |
+| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.4 en decembre 2026) et base de test locale, stack Docker `C:\dev\galette-1.3` |
+| `dev-galette-1.4` | 1.4 (develop) | aucune pour l'instant : testee dans `C:\dev\galette-nightly` (Galette 1.4-dev) |
 | `main` | 1.2 | aucune : ligne 1.2 abandonnee, gelee |
 
-La base de test est une stack Docker (`docker compose up -d` dans
-`C:\dev\galette-nightly`) : Galette sur <http://localhost:8090>, MySQL 8.4,
-phpMyAdmin sur 8091. Le plugin n'y est pas copie mais **monte en bind** depuis
-le clone `C:\dev\galette-plugin-courses` vers
-`/var/www/html/galette/plugins/courses`. Deployer s'y resume donc a un push
-vers `origin` puis un `git pull` dans ce clone, suivi de deux gestes :
+La base de test 1.3 est une stack Docker (`docker compose up -d` dans
+`C:\dev\galette-1.3`) : **Galette 1.3.4, la version de la production**
+(archive officielle figee dans le `Dockerfile`), sur <http://127.0.0.1:8092>,
+MySQL 8.4, phpMyAdmin sur <http://127.0.0.1:8093>. Utiliser `127.0.0.1` et non
+`localhost` : un relais WSL ecoute aussi sur `[::1]`. Le plugin n'y est pas
+copie mais **monte en bind** depuis ce worktree
+(`C:\dev\mes_plugins\galette-plugin-courses-1.3`, branche `dev-galette-1.3`)
+vers `/var/www/html/galette/plugins/courses` : le code modifie est servi
+aussitot, sans push. Restent deux gestes :
+
+`C:\dev\galette-nightly` (port 8090) est passee en Galette 1.4-dev en
+novembre 2026 : elle desactive cette branche (« compatible avec Galette 1.3.0
+seulement ») et sert desormais a `dev-galette-1.4`. Les commandes ci-dessous qui
+la nomment s'appliquent a l'identique a `galette-13` / `galette-mysql-13`.
 
 - vider le cache Twig, sinon la page peut servir un gabarit compile perime :
   `MSYS_NO_PATHCONV=1 docker exec galette-nightly sh -c 'rm -rf /var/www/html/galette/data/cache/v*/templates'` ;
@@ -78,18 +87,10 @@ novembre 2026 : rien ne permettait de savoir quel code tournait en prod.
 
 ### Deployer
 
-**Base de test (1.3)** : le clone `C:\dev\galette-plugin-courses` tire depuis
-GitHub, pas depuis ce depot-ci. **Pousser d'abord**, sinon le `git pull` ne
-ramene rien et le deploiement passe pour fait alors que le conteneur sert
-toujours le code de la veille :
-
-```sh
-git push origin dev-galette-1.3
-git -C /c/dev/galette-plugin-courses pull --ff-only
-```
-
-Le clone reste sur `dev-galette-1.3` et est monte en bind dans le conteneur, il
-n'y a donc rien a copier. Puis vider le cache Twig (voir plus haut).
+**Base de test (1.3)** : `C:\dev\galette-1.3` monte ce worktree directement,
+rien a pousser ni a copier. Vider le cache Twig (voir plus haut, conteneur
+`galette-13`), et si `dbver` a bouge, lancer la mise a jour depuis
+**Configuration › Plugins** en choisissant **Mise a jour**.
 
 **Production (1.3)** : produire une archive depuis `dev-galette-1.3` sans
 toucher a l'arbre de travail, et la transferer sur le serveur.
@@ -232,7 +233,7 @@ galette-plugin-courses/
   scripts/upgrade-to-0.6-pgsql.sql # Migration pgsql vers dbver 0.6 (idem)
   scripts/upgrade-to-0.7-mysql.sql # Migration MySQL vers dbver 0.7 : table planning_notes (commentaires du planning moniteurs, un par jour et par auteur) ; recree aussi les tables 0.5 et 0.6 si absentes
   scripts/upgrade-to-0.7-pgsql.sql # Migration pgsql vers dbver 0.7 (idem)
-  scripts/upgrade-to-0.8-mysql.sql # Migration MySQL vers dbver 0.8 (branche 1.4 seulement) : nombre de personnes par inscription (events.ask_nb_persons / max_persons_per_registration, registrations.nb_persons / nb_present, waitlist.nb_persons)
+  scripts/upgrade-to-0.8-mysql.sql # Migration MySQL vers dbver 0.8 : nombre de personnes par inscription (events.ask_nb_persons / max_persons_per_registration, registrations.nb_persons / nb_present, waitlist.nb_persons)
   scripts/upgrade-to-0.8-pgsql.sql # Migration pgsql vers dbver 0.8 (idem)
   lang/courses_fr_FR.utf8.po       # Traductions FR generiques (source PO)
   lang/fr_FR.utf8/LC_MESSAGES/courses.mo # Traductions FR generiques (compilees)
@@ -351,8 +352,8 @@ galette-plugin-courses/
 - `MailTemplate` : 14 refs disponibles — REF_SUBMISSION, REF_VALIDATION, REF_REJECTION, REF_NEW_SESSIONS_MANAGER, REF_DAILY_DIGEST_MANAGER, REF_INSTRUCTOR_ASSIGNED, REF_SESSION_OPEN, REF_WEEKLY_DIGEST_MEMBER, REF_WAITLIST_PROMOTION, REF_CANCELLATION, REF_WAITLIST_CANCELLATION, REF_INSTRUCTOR_ABSENCE (immediat, aux responsables de groupe, quand un moniteur se declare absent et laisse la seance sans moniteur), REF_INSTRUCTOR_SOLICITATION et REF_SOLICITATION_ANSWER (immediats : la demande au moniteur sollicite, puis sa reponse au demandeur). Un `tref` tient en varchar(30) : `MailTemplateTest` le verifie. REF_PUBLICATION_MANAGER supprime (Phase 34). REF_NEW_SESSIONS_MANAGER reste un template editable mais en operation normale (Phase 36) il n'est plus envoye directement : ses contenus sont consolides dans REF_DAILY_DIGEST_MANAGER au passage du cron. Depuis Phase 59, REF_INSTRUCTOR_ASSIGNED et REF_SESSION_OPEN sont egalement empiles puis consolides dans REF_WEEKLY_DIGEST_MEMBER (1 mail hebdo max par membre/foyer).
 - Actions destructives reservees au super admin : `coursesDoSessionRemove` (supprime une seance et, par cascade FK, ses inscriptions / liste d'attente / moniteurs) et `coursesDoRegenerateSessions` (purge **toutes** les seances datees d'aujourd'hui ou plus tard, tous statuts confondus, puis relance la generation sur la definition courante de l'evenement). Aucune des deux n'envoie de courriel — c'est un choix, pas un oubli. Double gate : ACL `superadmin` dans `_define.php` **et** `denyUnlessSuperAdmin()` dans le controleur. Attention : `isAdmin()` est vrai pour le super admin (Galette pose les deux drapeaux a la connexion), donc un gate sur `isAdmin()` seul aurait ouvert l'acces a tout adherent `bool_admin_adh`. Les seances passees ne sont jamais purgees. Pour la recurrence, la regeneration repart de la derniere seance restante (donc passee) et retombe sur `initial_session_date` seulement si l'evenement n'a plus aucune seance — sans quoi `getNextStartDate()` renvoie `null` et rien n'est regenere.
 - ACL : l'ACL de route dans `_define.php` est un **filtre grossier**, pas l'autorisation reelle. Toutes les actions de gestion d'une seance (`coursesDoSessionClose`, `Reopen`, `Cancel`, `Reactivate`, `SessionEdit`, `DoSessionCapacity`, `DoPromoteWaitlist`, `DoAssignInstructor`, `DoProxyRegister`…) sont declarees `member` **exprès** : depuis la Phase 43, un moniteur affecte a la seance doit pouvoir les exercer, et il n'est ni staff ni groupmanager. Le vrai gate est `denyUnlessSessionManager($sessionId, …)` dans le controleur (admin OU staff OU instructeur de **cette** seance). Ne jamais "durcir" ces routes vers `staff` en lisant le seul `_define.php` : cela recasserait les droits moniteur, sans qu'aucun test ne le signale. Les niveaux qui, eux, portent vraiment la decision : `coursesDoEventValidate` / `Reject` / `DoGenerateSessions` / `EventRemove` : `staff` ; `coursesRegistrations`, `DoMarkAttendance`, `DoWalkIn`, `DoVolunteerInstructor`, `SessionExportRegistrations`, `MailSession` : `groupmanager` ; `coursesStats` / `coursesPreferences` / `coursesDoPreferences` : `staff` ; `coursesDoRegenerateCronToken` / `coursesMailTemplates` / `coursesDoMailTemplates` / `coursesDoMailTemplateReset` : `admin` ; `coursesDoRegenerateSessions` / `coursesDoSessionRemove` : `superadmin`.
-- 7 types d'evenements : Cours, Entrainement, Competition, Decouverte, Formation, Stage, Autre. **Branche 1.4** : les evenements du type « Autre » sont exclus de toutes les statistiques (`StatsController::excludeOtherEvents()` / `notOtherCondition()`). Le type est reconnu par son libelle via `EventType::isOtherLabel()`, jamais par l'id 7, qui depend de l'installation. Toute nouvelle requete de statistique doit appliquer le meme filtre ; pour les listes d'adherents (LEFT JOIN), le mettre dans la jointure sur les seances, pas dans le `WHERE`.
-- Nombre de personnes par inscription (dbver 0.8, **branche 1.4 seulement**) : `sessions.current_registrations` compte des **personnes** (somme de `registrations.nb_persons`), pas des lignes. Tout chemin qui cree ou annule une inscription doit passer le nombre a `incrementRegistrations(n)` / `decrementRegistrations(n)` (`Registration::store()` / `cancel()` le font) et tester `Session::hasRoomFor(n)` plutot que `isFull()`. Le nombre poste passe toujours par `Event::normalizeNbPersons()` (1 si l'evenement ne le demande pas). `Waitlist::promoteFirst()` renvoie `null` quand la tete de liste ne tient pas : FIFO strict, ne pas « corriger » en sautant au suivant.
+- 7 types d'evenements : Cours, Entrainement, Competition, Decouverte, Formation, Stage, Autre. Depuis la 0.8, les evenements du type « Autre » sont exclus de toutes les statistiques (`StatsController::excludeOtherEvents()` / `notOtherCondition()`). Le type est reconnu par son libelle via `EventType::isOtherLabel()`, jamais par l'id 7, qui depend de l'installation. Toute nouvelle requete de statistique doit appliquer le meme filtre ; pour les listes d'adherents (LEFT JOIN), le mettre dans la jointure sur les seances, pas dans le `WHERE`.
+- Nombre de personnes par inscription (dbver 0.8) : `sessions.current_registrations` compte des **personnes** (somme de `registrations.nb_persons`), pas des lignes. Tout chemin qui cree ou annule une inscription doit passer le nombre a `incrementRegistrations(n)` / `decrementRegistrations(n)` (`Registration::store()` / `cancel()` le font) et tester `Session::hasRoomFor(n)` plutot que `isFull()`. Le nombre poste passe toujours par `Event::normalizeNbPersons()` (1 si l'evenement ne le demande pas). `Waitlist::promoteFirst()` renvoie `null` quand la tete de liste ne tient pas : FIFO strict, ne pas « corriger » en sautant au suivant.
 - Menu restructure en deux groupes : Evenements/Seances (membres/responsables) et Administration (staff/admin).
 
 ## Avancement
