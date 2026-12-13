@@ -2539,3 +2539,45 @@ msgstr "Aucun groupe de moniteurs n'est encore choisi : personne n'apparaît au 
 
 msgid "Who leads which session, who is available and who is absent, day by day"
 msgstr "Qui encadre quelle séance, qui est disponible et qui est absent, jour par jour"
+
+msgid "Only %1$d spot(s) left for %2$d person(s). You can register fewer people or join the waitlist."
+msgstr "Il ne reste que %1$d place(s) pour %2$d personne(s). Vous pouvez inscrire moins de personnes ou rejoindre la liste d'attente."
+
+msgid "%d person(s)"
+msgstr "%d personne(s)"
+
+msgid "Persons"
+msgstr "Personnes"
+
+msgid "Persons present"
+msgstr "Présents"
+
+msgid "Number of persons"
+msgstr "Nombre de personnes"
+
+msgid "Number of persons present"
+msgstr "Nombre de personnes présentes"
+
+msgid "including yourself"
+msgstr "vous compris"
+
+msgid "Including the member. If they do not all fit, the member goes on the waitlist."
+msgstr "Membre compris. S'il n'y a pas assez de places pour tous, le membre est placé en liste d'attente."
+
+msgid "Ask for the number of persons on each registration"
+msgstr "Demander le nombre de personnes à chaque inscription"
+
+msgid "For social events (Christmas party, dinner...): each registration states how many people come, and the capacity counts people, not registrations."
+msgstr "Pour les événements conviviaux (soirée de Noël, repas...) : chaque inscription indique combien de personnes viennent, et la capacité compte les personnes, non les inscriptions."
+
+msgid "Maximum persons per registration"
+msgstr "Nombre maximum de personnes par inscription"
+
+msgid "Leave empty for no limit other than the session capacity"
+msgstr "Laisser vide pour ne limiter que par la capacité de la séance"
+
+msgid "Asked on each registration"
+msgstr "Demandé à chaque inscription"
+
+msgid "max. %d per registration"
+msgstr "%d max. par inscription"

@@ -41,6 +41,7 @@ class Waitlist
     private int $member_id;
     private int $position;
     private string $added_date;
+    private int $nb_persons = 1;
 
     /**
      * @param int|ArrayObject<string, int|string>|null $args
@@ -83,6 +84,7 @@ class Waitlist
         $this->member_id = (int)$rs->member_id;
         $this->position = (int)$rs->position;
         $this->added_date = (string)$rs->added_date;
+        $this->nb_persons = max(1, (int)($rs->nb_persons ?? 1));
     }
 
     /**
@@ -100,6 +102,7 @@ class Waitlist
                 'member_id' => $this->member_id,
                 'position' => $this->position,
                 'added_date' => $this->added_date,
+                'nb_persons' => $this->nb_persons,
             ];
 
             $insert = $this->zdb->insert(self::TABLE);
@@ -151,9 +154,13 @@ class Waitlist
     /**
      * Promote the first person on the waitlist to a registration
      *
-     * @return int|null The member_id of the promoted member, or null if waitlist is empty
+     * $force skips the room check: a manager promoting by hand may overbook,
+     * as before head counts existed.
+     *
+     * @return int|null The member_id of the promoted member, or null if the
+     *                  waitlist is empty or the first party does not fit
      */
-    public static function promoteFirst(Db $zdb, Session $session): ?int
+    public static function promoteFirst(Db $zdb, Session $session, bool $force = false): ?int
     {
         try {
             $select = $zdb->select(self::TABLE);
@@ -169,11 +176,21 @@ class Waitlist
 
             $memberId = (int)$first->member_id;
             $waitlistId = (int)$first->{self::PK};
+            $nbPersons = max(1, (int)($first->nb_persons ?? 1));
+
+            // Strict FIFO: when the head of the queue comes with more people
+            // than there are free spots, nobody is promoted (skipping them for
+            // a smaller party behind would be unfair). Callers looping on
+            // promoteFirst() stop on the null.
+            if (!$force && !$session->hasRoomFor($nbPersons)) {
+                return null;
+            }
 
             // Create registration for this member
             $registration = new Registration($zdb);
             $registration->setSessionId($session->getId());
             $registration->setMemberId($memberId);
+            $registration->setNbPersons($nbPersons);
             $registration->store($session);
 
             // Remove from waitlist
@@ -404,6 +421,16 @@ class Waitlist
     public function getPosition(): int
     {
         return $this->position;
+    }
+
+    public function setNbPersons(int $nb_persons): void
+    {
+        $this->nb_persons = max(1, $nb_persons);
+    }
+
+    public function getNbPersons(): int
+    {
+        return $this->nb_persons;
     }
 
     public function getAddedDate(): string

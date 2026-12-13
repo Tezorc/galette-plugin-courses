@@ -49,6 +49,8 @@ class Registration
     private string $registration_date;
     private string $status = self::STATUS_REGISTERED;
     private ?int $registered_by = null;
+    private int $nb_persons = 1;
+    private ?int $nb_present = null;
 
     /**
      * @param int|ArrayObject<string, int|string>|null $args
@@ -92,6 +94,8 @@ class Registration
         $this->registration_date = (string)$rs->registration_date;
         $this->status = (string)$rs->status;
         $this->registered_by = isset($rs->registered_by) ? (int)$rs->registered_by : null;
+        $this->nb_persons = max(1, (int)($rs->nb_persons ?? 1));
+        $this->nb_present = isset($rs->nb_present) ? (int)$rs->nb_present : null;
     }
 
     public function store(Session $session): bool
@@ -114,6 +118,8 @@ class Registration
                     'status' => self::STATUS_REGISTERED,
                     'registration_date' => date('Y-m-d H:i:s'),
                     'registered_by' => $this->registered_by,
+                    'nb_persons' => $this->nb_persons,
+                    'nb_present' => null,
                 ];
                 $update->set($set);
                 $update->where([self::PK => $existing->{self::PK}]);
@@ -126,6 +132,7 @@ class Registration
                     'registration_date' => date('Y-m-d H:i:s'),
                     'status' => self::STATUS_REGISTERED,
                     'registered_by' => $this->registered_by,
+                    'nb_persons' => $this->nb_persons,
                 ];
 
                 $insert = $this->zdb->insert(self::TABLE);
@@ -138,7 +145,7 @@ class Registration
                 $this->id = $this->zdb->getLastGeneratedValue($this);
             }
 
-            $session->incrementRegistrations();
+            $session->incrementRegistrations($this->nb_persons);
 
             $this->zdb->connection->commit();
             return true;
@@ -167,7 +174,7 @@ class Registration
             $update->where([self::PK => $this->id]);
             $this->zdb->execute($update);
 
-            $session->decrementRegistrations();
+            $session->decrementRegistrations($this->nb_persons);
 
             // Promote first person from waitlist if any
             $promotedMemberId = Waitlist::promoteFirst($this->zdb, $session);
@@ -286,6 +293,52 @@ class Registration
         $this->registered_by = $registered_by;
     }
 
+    /**
+     * Number of people this registration stands for (1 unless the event asks
+     * for a head count). Set before store(): it is what the gauge counts.
+     */
+    public function setNbPersons(int $nb_persons): void
+    {
+        $this->nb_persons = max(1, $nb_persons);
+    }
+
+    public function getNbPersons(): int
+    {
+        return $this->nb_persons;
+    }
+
+    /**
+     * Number of people actually present, entered at check-in; null when not
+     * entered yet.
+     */
+    public function getNbPresent(): ?int
+    {
+        return $this->nb_present;
+    }
+
+    /**
+     * Store the head count noted at check-in. null clears it. Does not touch
+     * the gauge, which keeps counting the people announced at registration.
+     */
+    public function updateNbPresent(?int $nb_present): bool
+    {
+        try {
+            $value = $nb_present === null ? null : max(0, $nb_present);
+            $update = $this->zdb->update(self::TABLE);
+            $update->set(['nb_present' => $value]);
+            $update->where([self::PK => $this->id]);
+            $this->zdb->execute($update);
+            $this->nb_present = $value;
+            return true;
+        } catch (\Throwable $e) {
+            Analog::log(
+                'Error updating head count of registration #' . $this->id . ': ' . $e->getMessage(),
+                Analog::ERROR
+            );
+            return false;
+        }
+    }
+
     public function getId(): ?int
     {
         return $this->id ?? null;
@@ -342,8 +395,14 @@ class Registration
         }
     }
 
-    public static function createWalkIn(Db $zdb, int $sessionId, int $memberId, ?int $registeredBy): bool
+    /**
+     * Record someone present without a registration. $nbPersons is the party
+     * size on events asking for a head count (1 otherwise); it is stored both
+     * as announced and as present.
+     */
+    public static function createWalkIn(Db $zdb, int $sessionId, int $memberId, ?int $registeredBy, int $nbPersons = 1): bool
     {
+        $nbPersons = max(1, $nbPersons);
         try {
             // Check for existing cancelled registration
             $select = $zdb->select(self::TABLE);
@@ -359,6 +418,8 @@ class Registration
                     'status' => self::STATUS_PRESENT_UNREGISTERED,
                     'registration_date' => date('Y-m-d H:i:s'),
                     'registered_by' => $registeredBy,
+                    'nb_persons' => $nbPersons,
+                    'nb_present' => $nbPersons,
                 ]);
                 $update->where([self::PK => $existing->{self::PK}]);
                 $zdb->execute($update);
@@ -381,6 +442,8 @@ class Registration
                 'registration_date' => date('Y-m-d H:i:s'),
                 'status' => self::STATUS_PRESENT_UNREGISTERED,
                 'registered_by' => $registeredBy,
+                'nb_persons' => $nbPersons,
+                'nb_present' => $nbPersons,
             ]);
             $zdb->execute($insert);
             return true;

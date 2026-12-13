@@ -110,6 +110,21 @@
                 <div class="courses-help-text">{{ _T("Check this for events that do not require an instructor (e.g. meetings, social events). The event creator is displayed as the organizer; volunteer and assignment buttons are hidden.", "courses") }}</div>
             </div>
 
+            <div class="field">
+                <div class="ui toggle checkbox">
+                    <input type="hidden" name="ask_nb_persons" value="0"/>
+                    <input type="checkbox" name="ask_nb_persons" id="ask_nb_persons" value="1"{% if event.asksNbPersons() %} checked{% endif %}/>
+                    <label for="ask_nb_persons">{{ _T("Ask for the number of persons on each registration", "courses") }}</label>
+                </div>
+                <div class="courses-help-text">{{ _T("For social events (Christmas party, dinner...): each registration states how many people come, and the capacity counts people, not registrations.", "courses") }}</div>
+            </div>
+
+            <div id="nb-persons-section" class="field"{% if not event.asksNbPersons() %} style="display:none"{% endif %}>
+                <label for="max_persons_per_registration">{{ _T("Maximum persons per registration", "courses") }}</label>
+                <input type="number" name="max_persons_per_registration" id="max_persons_per_registration" value="{{ event.getMaxPersonsPerRegistration() }}" min="1"/>
+                <span class="tip">{{ _T("Leave empty for no limit other than the session capacity", "courses") }}</span>
+            </div>
+
             <div class="two fields">
                 <div class="field">
                     <div class="ui toggle checkbox">
@@ -378,6 +393,15 @@
                     $('#groups-section').slideDown();
                 } else {
                     $('#groups-section').slideUp();
+                }
+            });
+
+            // Toggle the per-registration cap with the head-count checkbox
+            $('#ask_nb_persons').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#nb-persons-section').slideDown();
+                } else {
+                    $('#nb-persons-section').slideUp();
                 }
             });
 

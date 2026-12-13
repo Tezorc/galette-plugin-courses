@@ -36,6 +36,14 @@ class EventType
     public const TABLE = 'courses_types';
     public const PK = 'id_type';
 
+    /**
+     * Labels of the catch-all type ("Autre" in the install script, "Other"
+     * in case it was renamed in English), compared lowercased and trimmed.
+     * Events of that type (Christmas party, meeting...) are not activities and
+     * stay out of the statistics.
+     */
+    public const OTHER_LABELS = ['autre', 'other'];
+
     private int $id;
     private string $label;
 
@@ -99,6 +107,31 @@ class EventType
             );
             return [];
         }
+    }
+
+    /**
+     * Whether a type label designates the catch-all "Other" type.
+     */
+    public static function isOtherLabel(string $label): bool
+    {
+        return in_array(mb_strtolower(trim($label)), self::OTHER_LABELS, true);
+    }
+
+    /**
+     * Ids of the catch-all "Other" type(s), found by label since the id
+     * depends on the installation.
+     *
+     * @return int[]
+     */
+    public static function getOtherTypeIds(Db $zdb): array
+    {
+        $ids = [];
+        foreach (self::getList($zdb) as $id => $type) {
+            if (self::isOtherLabel($type->getLabel())) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
     }
 
     public function getId(): ?int
