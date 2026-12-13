@@ -759,18 +759,25 @@ class Session
         return $this->cancellation_reason;
     }
 
-    public function getCancellationReasonLabel(): string
+    /**
+     * Translated cancellation reason. $translate overrides _T(): emails pass
+     * the association-language translator (CourseNotification::tr()).
+     *
+     * @param (callable(string): string)|null $translate
+     */
+    public function getCancellationReasonLabel(?callable $translate = null): string
     {
         if ($this->cancellation_reason === null) {
             return '';
         }
+        $t = $translate ?? static fn(string $s): string => _T($s, 'courses');
         return match ($this->cancellation_reason) {
-            'competition'       => _T('Competition', 'courses'),
-            'instructor_absent' => _T('Instructor absent', 'courses'),
-            'training'          => _T('Training', 'courses'),
-            'weather'           => _T('Weather', 'courses'),
-            'club_closure'      => _T('Club closure', 'courses'),
-            'other'             => _T('Other', 'courses'),
+            'competition'       => $t('Competition'),
+            'instructor_absent' => $t('Instructor absent'),
+            'training'          => $t('Training'),
+            'weather'           => $t('Weather'),
+            'club_closure'      => $t('Club closure'),
+            'other'             => $t('Other'),
             default             => $this->cancellation_reason,
         };
     }
