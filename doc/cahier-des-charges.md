@@ -719,6 +719,11 @@ Ces tests ont ete valides par mutation : casser le dedup par `session_id`, la br
 - Liste d'attente : `Waitlist::promoteFirst()` reprend `nb_persons` et
   **ne promeut personne** si la tete de liste ne tient pas (FIFO strict) ; les
   boucles appelantes s'arretent sur le `null`.
+- Effet sur les cours classiques (verifie en nightly, valide par l'utilisateur
+  le 2026-12-13) : une desinscription dans une seance en surreservation ne
+  promeut plus personne tant qu'aucune place n'est libre ; avant, la
+  surreservation se prolongeait. La promotion manuelle (`force`) est
+  inchangee. Tout le reste du parcours d'un cours est identique.
 - Pointage : colonne *Présents* (`nb_present[id]`), enregistree seulement
   pour une ligne pointee present ; elle ne touche pas la jauge. Ajout hors
   inscription : `createWalkIn()` stocke le nombre en annonce et en presents.
