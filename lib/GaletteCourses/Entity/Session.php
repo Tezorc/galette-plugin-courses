@@ -25,6 +25,7 @@ namespace GaletteCourses\Entity;
 
 use ArrayObject;
 use Galette\Core\Db;
+use Galette\Core\I18n;
 use Analog\Analog;
 use Laminas\Db\Sql\Expression;
 use Throwable;
@@ -698,17 +699,25 @@ class Session
         return 'MMM y';
     }
 
+    /**
+     * Galette I18n service, handed over by the plugin class (container-built):
+     * Galette 1.4 no longer sets the $i18n global. The same instance follows
+     * language changes, so keeping a reference is enough.
+     */
+    private static ?I18n $i18n = null;
+
+    public static function useI18n(?I18n $i18n): void
+    {
+        self::$i18n = $i18n;
+    }
+
     private static function currentLocale(): string
     {
-        // Galette exposes the active language via the global $i18n service.
-        // Fall back to PHP's default locale (set by Galette bootstrap or the OS),
-        // then to fr_FR as a last resort so dates never come out as raw timestamps.
-        if (
-            isset($GLOBALS['i18n'])
-            && is_object($GLOBALS['i18n'])
-            && method_exists($GLOBALS['i18n'], 'getLongID')
-        ) {
-            $id = (string)$GLOBALS['i18n']->getLongID();
+        // Active language from Galette's I18n service. Fall back to PHP's
+        // default locale (set by Galette bootstrap or the OS), then to fr_FR
+        // as a last resort so dates never come out as raw timestamps.
+        if (self::$i18n !== null) {
+            $id = self::$i18n->getLongID();
             if ($id !== '') {
                 return $id;
             }

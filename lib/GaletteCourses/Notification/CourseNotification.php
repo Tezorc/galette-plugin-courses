@@ -49,6 +49,19 @@ class CourseNotification
     /** Long locale id used to compose emails, resolved once per instance. */
     private ?string $mail_locale = null;
 
+    /**
+     * Galette translator, handed over by the plugin class (container-built).
+     * Galette 1.4 no longer sets the $translator global and keeps its own
+     * reference private in Galette\Core\Translation, so it has to come from
+     * the container. Null in unit tests: tr() then falls back to _T().
+     */
+    private static ?Translator $translator = null;
+
+    public static function useTranslator(?Translator $translator): void
+    {
+        self::$translator = $translator;
+    }
+
     public function __construct(
         private Db $zdb,
         private Preferences $preferences,
@@ -75,7 +88,7 @@ class CourseNotification
     private function tr(string $string): string
     {
         try {
-            global $translator;
+            $translator = self::$translator;
             $locale = $this->getMailLocale();
             if (
                 $locale !== ''

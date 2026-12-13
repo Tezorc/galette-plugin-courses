@@ -25,14 +25,18 @@ namespace GaletteCourses;
 
 use Galette\Core\Db;
 use Galette\Core\GalettePlugin;
+use Galette\Core\I18n;
 use Galette\Core\Login;
+use Galette\Core\Translator;
 use Galette\Core\Plugins\MenuProviderInterface;
 use Galette\Core\Plugins\DashboardProviderInterface;
 use Galette\Core\Plugins\MemberActionProviderInterface;
 use Galette\Entity\Adherent;
 use GaletteCourses\Controllers\InstructorAvailabilityController;
 use GaletteCourses\Entity\InstructorSolicitation;
+use GaletteCourses\Entity\Session;
 use GaletteCourses\Entity\SessionInstructor;
+use GaletteCourses\Notification\CourseNotification;
 
 /**
  * @author Team CCAG <contact@ccag42.org>
@@ -47,11 +51,21 @@ class PluginGaletteCourses extends GalettePlugin implements
      * is built by the container, which injects them (as it does for the core
      * MainMenu). Reading the globals left $login null and broke every page
      * rendering a menu.
+     *
+     * Nor does it set $translator and $i18n: they are handed here to the
+     * classes that need them outside a controller, the email translation
+     * (CourseNotification::tr()) and the locale of dates (Session). The core
+     * builds this class while loading plugins, on every request, cron
+     * included, before any of them runs.
      */
     public function __construct(
         private readonly Login $login,
-        private readonly Db $zdb
+        private readonly Db $zdb,
+        Translator $translator,
+        I18n $i18n
     ) {
+        CourseNotification::useTranslator($translator);
+        Session::useI18n($i18n);
     }
 
     public function getMenus(): array
