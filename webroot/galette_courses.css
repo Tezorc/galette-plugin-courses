@@ -1229,3 +1229,10 @@ a.courses-planning-session:hover { background: #e8e8e8; color: #000; }
 #planning-day-form .button { margin-bottom: .4em; }
 #planning-volunteer-form { margin-top: 1em; }
 #planning-volunteer-buttons .button { margin-bottom: .4em; }
+
+/* Head count on events asking for it (Christmas party, dinner...) */
+.courses-nb-persons { margin-bottom: 0.5em; }
+.courses-nb-persons input[type="number"] { width: 5em !important; }
+.courses-nb-persons-card { display: inline-flex; align-items: center; gap: 0.4em; margin-right: 0.5em; }
+.courses-attlist-present input[type="number"] { width: 4.5em !important; }
+.courses-nb-persons-total { margin-left: 0.5em !important; vertical-align: middle; }

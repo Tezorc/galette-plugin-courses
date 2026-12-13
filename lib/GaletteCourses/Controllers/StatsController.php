@@ -26,6 +26,7 @@ namespace GaletteCourses\Controllers;
 use Galette\Controllers\AbstractController;
 use Galette\Core\PluginControllerTrait;
 use GaletteCourses\Entity\Event;
+use GaletteCourses\Entity\EventType;
 use GaletteCourses\Entity\Registration;
 use GaletteCourses\Entity\Session;
 use GaletteCourses\Entity\SessionInstructor;
@@ -62,6 +63,40 @@ class StatsController extends AbstractController
         Registration::STATUS_ATTENDED,
         Registration::STATUS_PRESENT_UNREGISTERED,
     ];
+
+    /**
+     * SQL condition "this session's event is not of the Other type", on the
+     * session alias $alias, or null when no such type exists. Built once per
+     * request from integer ids, so it is safe to inline in raw SQL.
+     */
+    private ?string $notOtherCondition = null;
+    private bool $notOtherResolved = false;
+
+    private function notOtherCondition(string $alias = 's'): ?string
+    {
+        if (!$this->notOtherResolved) {
+            $this->notOtherResolved = true;
+            $ids = array_map('intval', EventType::getOtherTypeIds($this->zdb));
+            if ($ids !== []) {
+                $this->notOtherCondition = '%s.event_id NOT IN (SELECT ' . Event::PK
+                    . ' FROM ' . PREFIX_DB . Event::TABLE
+                    . ' WHERE type_id IN (' . implode(', ', $ids) . '))';
+            }
+        }
+        return $this->notOtherCondition !== null ? sprintf($this->notOtherCondition, $alias) : null;
+    }
+
+    /**
+     * Leave the events of the "Other" type (social events, meetings) out of a
+     * statistics query on sessions aliased $alias.
+     */
+    private function excludeOtherEvents(\Laminas\Db\Sql\Select $select, string $alias = 's'): void
+    {
+        $cond = $this->notOtherCondition($alias);
+        if ($cond !== null) {
+            $select->where->literal($cond);
+        }
+    }
 
     public function show(Request $request, Response $response): Response
     {
@@ -151,6 +186,7 @@ class StatsController extends AbstractController
             $select->where->isNotNull('s.max_capacity');
             $select->where->greaterThan('s.max_capacity', 0);
             $select->where->between('s.session_date', $dateFrom, $dateTo);
+            $this->excludeOtherEvents($select);
             $select->group(['s.event_id', 'e.name']);
             $select->order('avg_fill DESC');
             $select->limit(10);
@@ -196,6 +232,7 @@ class StatsController extends AbstractController
             ]);
             $select->where->in('r.status', self::PRESENCE_STATUSES);
             $select->where->between('s.session_date', $dateFrom, $dateTo);
+            $this->excludeOtherEvents($select);
             $select->group([new Expression($monthExpr)]);
             $select->order('month ASC');
 
@@ -234,6 +271,7 @@ class StatsController extends AbstractController
             ]);
             $select->where->in('r.status', self::PRESENCE_STATUSES);
             $select->where->between('s.session_date', $dateFrom, $dateTo);
+            $this->excludeOtherEvents($select);
             $select->group(['s.event_id', 'e.name']);
             $select->order('total_presences DESC');
             $select->limit(10);
@@ -282,6 +320,7 @@ class StatsController extends AbstractController
             $today = date('Y-m-d');
             $select->where->in('r.status', self::PRESENCE_STATUSES);
             $select->where->between('s.session_date', $dateFrom, $dateTo < $today ? $dateTo : $today);
+            $this->excludeOtherEvents($select);
             $select->group(['r.member_id', 'a.nom_adh', 'a.prenom_adh']);
             $select->order(['total_sessions DESC', 'last_date DESC', 'a.nom_adh ASC', 'a.prenom_adh ASC']);
             $select->limit(10);
@@ -336,6 +375,11 @@ class StatsController extends AbstractController
             // and PostgreSQL (boolean) — `= 1` would fail under PostgreSQL's strict typing.
             // attended_count = membre inscrit ET venu (status attended).
             // present_unregistered_count = présent sans inscription préalable (walk-in).
+            // Inside the LEFT JOIN, not in WHERE: a member who only came to
+            // an "Other" event must still be listed, as inactive.
+            $notOther = $this->notOtherCondition('s');
+            $notOtherJoin = $notOther !== null ? "AND $notOther" : '';
+
             $sql = "SELECT a.id_adh, a.nom_adh, a.prenom_adh, a.pseudo_adh,
                         COUNT(DISTINCT s.$pkSess) AS session_count,
                         COUNT(DISTINCT CASE WHEN r.status = '$statusAttended'
@@ -350,6 +394,7 @@ class StatsController extends AbstractController
                     LEFT JOIN $tSess s
                         ON s.$pkSess = r.session_id
                         AND s.session_date BETWEEN ? AND ?
+                        $notOtherJoin
                     LEFT JOIN $tEvt e
                         ON e.$pkEvt = s.event_id
                     WHERE a.activite_adh
@@ -430,6 +475,9 @@ class StatsController extends AbstractController
             $today    = date('Y-m-d');
             $dateToEff = $dateTo < $today ? $dateTo : $today;
 
+            $notOther = $this->notOtherCondition('s');
+            $notOtherJoin = $notOther !== null ? "AND $notOther" : '';
+
             $sql = "SELECT a.id_adh, a.nom_adh, a.prenom_adh, a.pseudo_adh,
                         COUNT(DISTINCT s.$pkSess) AS session_count,
                         COUNT(DISTINCT $monthExpr) AS active_months,
@@ -439,6 +487,7 @@ class StatsController extends AbstractController
                         ON s.$pkSess = si.session_id
                         AND s.session_date BETWEEN ? AND ?
                         AND s.status != ?
+                        $notOtherJoin
                     JOIN $tAdh a
                         ON a.id_adh = si.member_id
                     LEFT JOIN $tEvt e
@@ -494,6 +543,7 @@ class StatsController extends AbstractController
                 'sessions' => new Expression('COUNT(*)'),
             ]);
             $select->where->between('session_date', $dateFrom, $dateTo);
+            $this->excludeOtherEvents($select, PREFIX_DB . Session::TABLE);
             $row = $this->zdb->execute($select)->current();
             $summary['total_events'] = (int)$row->events;
             $summary['total_sessions'] = (int)$row->sessions;
@@ -507,6 +557,7 @@ class StatsController extends AbstractController
             $select->columns(['count' => new Expression('COUNT(*)')]);
             $select->where->in('r.status', self::PRESENCE_STATUSES);
             $select->where->between('s.session_date', $dateFrom, $dateTo);
+            $this->excludeOtherEvents($select);
             $results = $this->zdb->execute($select);
             $summary['total_presences'] = (int)$results->current()->count;
 
@@ -517,6 +568,7 @@ class StatsController extends AbstractController
                 $select->columns(['count' => new Expression('COUNT(*)')]);
                 $select->where->between('session_date', $upcomingFrom, $dateTo);
                 $select->where->equalTo('status', Session::STATUS_OPEN);
+                $this->excludeOtherEvents($select, PREFIX_DB . Session::TABLE);
                 $results = $this->zdb->execute($select);
                 $summary['upcoming_sessions'] = (int)$results->current()->count;
             }

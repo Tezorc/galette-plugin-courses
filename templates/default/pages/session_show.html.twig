@@ -448,9 +448,20 @@
                         {% set self_count = parent_eligible ? 1 : 0 %}
                         {% set children_count = unregistered_children_available|length %}
                         {% set total_options = self_count + children_count %}
+                        {% if event.asksNbPersons() and parent_eligible %}
+                            {% set nbp_max = event.getMaxPersonsPerRegistration() %}
+                            {% if session.getRemainingSpots() is not null and (nbp_max is null or session.getRemainingSpots() < nbp_max) %}{% set nbp_max = session.getRemainingSpots() %}{% endif %}
+                            <div class="ui form courses-nb-persons">
+                                <div class="inline field">
+                                    <label for="nb-persons-reg-{{ session.getId() }}">{{ _T("Number of persons", "courses") }}</label>
+                                    <input type="number" id="nb-persons-reg-{{ session.getId() }}" name="nb_persons" form="reg-self-detail-{{ session.getId() }}" value="1" min="1"{% if nbp_max is not null %} max="{{ nbp_max }}"{% endif %} required/>
+                                    <span class="ui small grey text">{{ _T("including yourself", "courses") }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
                         {% if total_options == 1 and parent_eligible %}
                             {# Seule option : le membre lui-meme — on affiche le nickname si dispo #}
-                            <form action="{{ url_for("coursesDoRegister", {"id": session.getId()}) }}" method="post" class="ui form courses-inline-form">
+                            <form id="reg-self-detail-{{ session.getId() }}" action="{{ url_for("coursesDoRegister", {"id": session.getId()}) }}" method="post" class="ui form courses-inline-form">
                                 <button type="submit" class="ui small labeled icon primary button">
                                     <i class="user plus icon" aria-hidden="true"></i>
                                     {{ _T("Register", "courses") }}{% if current_member_nickname %} : {{ current_member_nickname }}{% endif %}
@@ -522,9 +533,19 @@
                         {% set wl_self_count = parent_eligible ? 1 : 0 %}
                         {% set wl_children_count = wl_children_available|length %}
                         {% set wl_total_options = wl_self_count + wl_children_count %}
+                        {% if event.asksNbPersons() and parent_eligible %}
+                            {% set nbp_max = event.getMaxPersonsPerRegistration() %}
+                            <div class="ui form courses-nb-persons">
+                                <div class="inline field">
+                                    <label for="nb-persons-wl-{{ session.getId() }}">{{ _T("Number of persons", "courses") }}</label>
+                                    <input type="number" id="nb-persons-wl-{{ session.getId() }}" name="nb_persons" form="wl-self-detail-{{ session.getId() }}" value="1" min="1"{% if nbp_max is not null %} max="{{ nbp_max }}"{% endif %} required/>
+                                    <span class="ui small grey text">{{ _T("including yourself", "courses") }}</span>
+                                </div>
+                            </div>
+                        {% endif %}
                         {% if wl_total_options == 1 and parent_eligible %}
                             {# Seule option : le membre lui-même #}
-                            <form action="{{ url_for("coursesDoWaitlist", {"id": session.getId()}) }}" method="post" class="ui form">
+                            <form id="wl-self-detail-{{ session.getId() }}" action="{{ url_for("coursesDoWaitlist", {"id": session.getId()}) }}" method="post" class="ui form">
                                 <button type="submit" class="ui small labeled icon blue button">
                                     <i class="clock icon" aria-hidden="true"></i>
                                     {{ _T("Join waitlist", "courses") }}
@@ -912,6 +933,14 @@
                         <h3 class="ui header">
                             <i class="users icon" aria-hidden="true"></i>
                             {{ _T("Registered members", "courses") }} ({{ registrations|length }})
+                            {% if event.asksNbPersons() %}
+                                {% set total_persons = 0 %}
+                                {% for reg in registrations %}{% set total_persons = total_persons + reg.getNbPersons() %}{% endfor %}
+                                <span class="ui teal label courses-nb-persons-total">
+                                    <i class="users icon" aria-hidden="true"></i>
+                                    {{ _T("%d person(s)", "courses")|format(total_persons) }}
+                                </span>
+                            {% endif %}
                         </h3>
                         <div class="courses-section-actions">
                             {% if can_mail_session %}
@@ -962,6 +991,10 @@
                                         <th scope="col">{{ _T("Nickname", "courses") }}</th>
                                         <th scope="col">{{ _T("Registration date", "courses") }}</th>
                                         <th scope="col">{{ _T("Attendance", "courses") }}</th>
+                                        {% if event.asksNbPersons() %}
+                                            <th scope="col">{{ _T("Persons", "courses") }}</th>
+                                            <th scope="col">{{ _T("Persons present", "courses") }}</th>
+                                        {% endif %}
                                         {% if can_cancel_registration %}<th scope="col"><span class="courses-visually-hidden">{{ _T("Actions", "courses") }}</span></th>{% endif %}
                                     </tr>
                                 </thead>
@@ -1010,6 +1043,15 @@
                                                     {% endif %}
                                                 </select>
                                             </td>
+                                            {% if event.asksNbPersons() %}
+                                                <td data-label="{{ _T("Persons", "courses") }}" class="courses-attlist-persons">{{ reg.getNbPersons() }}</td>
+                                                <td data-label="{{ _T("Persons present", "courses") }}" class="courses-attlist-present">
+                                                    {# Head count actually present; prefilled with the announced one. #}
+                                                    <input type="number" name="nb_present[{{ reg.getId() }}]" min="0"
+                                                           value="{{ reg.getNbPresent() ?? reg.getNbPersons() }}"
+                                                           aria-label="{{ _T("Number of persons present", "courses") }}"/>
+                                                </td>
+                                            {% endif %}
                                             {% if can_cancel_registration %}
                                                 <td data-label="{{ _T("Actions", "courses") }}" class="courses-attlist-actions">
                                                     <button type="submit"
@@ -1077,6 +1119,9 @@
                                         </div>
                                         <div class="description">
                                             {{ reg.getRegistrationDate()|date("d/m/Y") }} &middot; {{ reg.getStatusLabel() }}
+                                            {% if event.asksNbPersons() %}
+                                                &middot; {{ _T("%d person(s)", "courses")|format(reg.getNbPersons()) }}
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>
@@ -1105,6 +1150,12 @@
                                     {% endfor %}
                                 </select>
                             </div>
+                            {% if event.asksNbPersons() %}
+                                <div class="field">
+                                    <label for="walkin-nb-persons">{{ _T("Number of persons", "courses") }}</label>
+                                    <input type="number" id="walkin-nb-persons" name="nb_persons" value="1" min="1"{% if event.getMaxPersonsPerRegistration() is not null %} max="{{ event.getMaxPersonsPerRegistration() }}"{% endif %}/>
+                                </div>
+                            {% endif %}
                             <button type="submit" class="ui small primary button">
                                 <i class="plus icon" aria-hidden="true"></i>
                                 {{ _T("Add", "courses") }}
@@ -1150,6 +1201,11 @@
                                         </span>
                                     {% endif %}
                                     <span class="ui mini label">{{ entry.getAddedDate()|date("d/m/Y") }}</span>
+                                    {% if event.asksNbPersons() %}
+                                        <span class="ui mini label" title="{{ _T("Number of persons", "courses") }}">
+                                            <i class="users icon" aria-hidden="true"></i>{{ entry.getNbPersons() }}
+                                        </span>
+                                    {% endif %}
                                 </div>
                             </div>
                         {% endfor %}

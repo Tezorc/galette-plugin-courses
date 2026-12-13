@@ -84,6 +84,15 @@
                         {{ event.getMaxCapacity() ?? _T("Unlimited", "courses") }}
                     </div>
                 </div>
+                {% if event.asksNbPersons() %}
+                    <div class="item">
+                        <i class="user friends icon" aria-hidden="true"></i>
+                        <div class="content">
+                            <div class="header">{{ _T("Number of persons", "courses") }}</div>
+                            {{ _T("Asked on each registration", "courses") }}{% if event.getMaxPersonsPerRegistration() is not null %} ({{ _T("max. %d per registration", "courses")|format(event.getMaxPersonsPerRegistration()) }}){% endif %}
+                        </div>
+                    </div>
+                {% endif %}
                 <div class="item">
                     <i class="euro sign icon" aria-hidden="true"></i>
                     <div class="content">

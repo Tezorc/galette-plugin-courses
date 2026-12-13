@@ -105,6 +105,18 @@ final class HistoryLabel
      * Describe a member. The super admin has no member record and reaches
      * here as id 0 or null.
      */
+    /**
+     * Head count of a registration, only on events asking for it (null
+     * otherwise, which join() drops).
+     */
+    public static function nbPersons(Event $event, int $nbPersons): ?string
+    {
+        if (!$event->asksNbPersons()) {
+            return null;
+        }
+        return sprintf(_T('%d person(s)', 'courses'), $nbPersons);
+    }
+
     public static function member(Db $zdb, ?int $member_id): string
     {
         if ($member_id === null || $member_id <= 0) {

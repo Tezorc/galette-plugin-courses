@@ -311,6 +311,19 @@ class Session
     }
 
     /**
+     * Whether $nbPersons more people fit. current_registrations counts people
+     * (the sum of nb_persons), so on an event asking for a head count a
+     * registration of 3 needs 3 free spots, not just one.
+     */
+    public function hasRoomFor(int $nbPersons): bool
+    {
+        if ($this->max_capacity === null) {
+            return true;
+        }
+        return $this->current_registrations + max(1, $nbPersons) <= $this->max_capacity;
+    }
+
+    /**
      * First day (Y-m-d) on which registrations are refused.
      *
      * Registrations always close at the start of the session day -- nobody
@@ -458,9 +471,13 @@ class Session
             ->format(strtotime($date));
     }
 
-    public function incrementRegistrations(): void
+    /**
+     * Add $count people to the gauge (1 for a plain registration, nb_persons
+     * when the event asks for a head count).
+     */
+    public function incrementRegistrations(int $count = 1): void
     {
-        $this->current_registrations++;
+        $this->current_registrations += max(1, $count);
         try {
             $update = $this->zdb->update(self::TABLE);
             $update->set(['current_registrations' => $this->current_registrations]);
@@ -474,11 +491,12 @@ class Session
         }
     }
 
-    public function decrementRegistrations(): void
+    /**
+     * Remove $count people from the gauge, never below zero.
+     */
+    public function decrementRegistrations(int $count = 1): void
     {
-        if ($this->current_registrations > 0) {
-            $this->current_registrations--;
-        }
+        $this->current_registrations = max(0, $this->current_registrations - max(1, $count));
         try {
             $update = $this->zdb->update(self::TABLE);
             $update->set(['current_registrations' => $this->current_registrations]);

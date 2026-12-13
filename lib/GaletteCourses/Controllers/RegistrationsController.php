@@ -92,6 +92,31 @@ class RegistrationsController extends AbstractController
         return $this->routeparser->urlFor('coursesSessionShow', ['id' => (string)$sessionId]);
     }
 
+    /**
+     * Number of people a registration form announces. Always 1 unless the
+     * event asks for a head count, then clamped to [1, max per registration].
+     */
+    private function postedNbPersons(Request $request, Event $event): int
+    {
+        $post = $request->getParsedBody();
+        return $event->normalizeNbPersons(is_array($post) ? ($post['nb_persons'] ?? 1) : 1);
+    }
+
+    /**
+     * Flash message for a session that cannot take $nbPersons more people.
+     */
+    private function notEnoughRoomMessage(Session $session, int $nbPersons): string
+    {
+        if ($session->isFull() || $nbPersons <= 1) {
+            return _T('This session is full. You can join the waitlist.', 'courses');
+        }
+        return sprintf(
+            _T('Only %1$d spot(s) left for %2$d person(s). You can register fewer people or join the waitlist.', 'courses'),
+            (int)$session->getRemainingSpots(),
+            $nbPersons
+        );
+    }
+
     public function doRegister(Request $request, Response $response, int $id): Response
     {
         $session = new Session($this->zdb, $id);
@@ -166,9 +191,11 @@ class RegistrationsController extends AbstractController
                 ->withHeader('Location', $returnUrl);
         }
 
-        // Check capacity - redirect to waitlist if full
-        if ($session->isFull()) {
-            $this->flash->addMessage('warning_detected', _T('This session is full. You can join the waitlist.', 'courses'));
+        // Check capacity - redirect to waitlist if full. On an event asking
+        // for a head count, the whole party has to fit.
+        $nbPersons = $this->postedNbPersons($request, $event);
+        if (!$session->hasRoomFor($nbPersons)) {
+            $this->flash->addMessage('warning_detected', $this->notEnoughRoomMessage($session, $nbPersons));
             return $response
                 ->withStatus(302)
                 ->withHeader('Location', $returnUrl);
@@ -178,13 +205,15 @@ class RegistrationsController extends AbstractController
         $registration = new Registration($this->zdb);
         $registration->setSessionId($id);
         $registration->setMemberId($member_id);
+        $registration->setNbPersons($nbPersons);
 
         if ($registration->store($session)) {
             $this->history->add(
                 _T('[Courses] Member registered to session', 'courses'),
                 HistoryLabel::join(
                     HistoryLabel::session($session),
-                    HistoryLabel::member($this->zdb, $member_id)
+                    HistoryLabel::member($this->zdb, $member_id),
+                    HistoryLabel::nbPersons($event, $nbPersons)
                 )
             );
             $this->flash->addMessage('success_detected', _T('You have been registered successfully.', 'courses'));
@@ -408,6 +437,7 @@ class RegistrationsController extends AbstractController
         $waitlist = new Waitlist($this->zdb);
         $waitlist->setSessionId($id);
         $waitlist->setMemberId($member_id);
+        $waitlist->setNbPersons($this->postedNbPersons($request, $event));
 
         if ($waitlist->store()) {
             $this->history->add(
@@ -1779,7 +1809,9 @@ class RegistrationsController extends AbstractController
 
         // Full session -> fall back to waitlist instead of erroring out, so a
         // staff/instructor proxy registration always lands somewhere actionable.
-        if ($session->isFull()) {
+        // On an event asking for a head count, "full" means the party does not fit.
+        $nbPersons = $this->postedNbPersons($request, $session->getEvent());
+        if (!$session->hasRoomFor($nbPersons)) {
             if (Waitlist::isOnWaitlist($this->zdb, $id, $member_id)) {
                 $this->flash->addMessage(
                     'warning_detected',
@@ -1792,6 +1824,7 @@ class RegistrationsController extends AbstractController
             $waitlist = new Waitlist($this->zdb);
             $waitlist->setSessionId($id);
             $waitlist->setMemberId($member_id);
+            $waitlist->setNbPersons($nbPersons);
             if ($waitlist->store()) {
                 $this->history->add(
                     _T('[Courses] Member added to waitlist by staff', 'courses'),
@@ -1820,6 +1853,7 @@ class RegistrationsController extends AbstractController
         $registration->setSessionId($id);
         $registration->setMemberId($member_id);
         $registration->setRegisteredBy($this->login->isSuperAdmin() ? null : (int)$this->login->id);
+        $registration->setNbPersons($nbPersons);
 
         try {
             if ($registration->store($session)) {
@@ -1827,7 +1861,8 @@ class RegistrationsController extends AbstractController
                     _T('[Courses] Member registered by staff', 'courses'),
                     HistoryLabel::join(
                         HistoryLabel::session($session),
-                        HistoryLabel::member($this->zdb, $member_id)
+                        HistoryLabel::member($this->zdb, $member_id),
+                        HistoryLabel::nbPersons($session->getEvent(), $nbPersons)
                     )
                 );
                 $this->flash->addMessage('success_detected', _T('Member has been registered successfully.', 'courses'));
@@ -1929,6 +1964,13 @@ class RegistrationsController extends AbstractController
             Registration::STATUS_PRESENT_UNREGISTERED,
         ];
 
+        // Head count actually present, only posted for events asking for it.
+        // An empty field clears it; it is ignored for rows not marked present.
+        $nbPresentPosted = $session->getEvent()->asksNbPersons() && is_array($post['nb_present'] ?? null)
+            ? $post['nb_present']
+            : [];
+        $presentStatuses = [Registration::STATUS_ATTENDED, Registration::STATUS_PRESENT_UNREGISTERED];
+
         $updated = 0;
         foreach ($attendance as $regId => $status) {
             if (!in_array($status, $validStatuses)) {
@@ -1938,6 +1980,12 @@ class RegistrationsController extends AbstractController
             if ($reg->getId() !== null && $reg->getSessionId() === $id) {
                 if ($reg->updateStatus($status)) {
                     $updated++;
+                }
+                if (array_key_exists($regId, $nbPresentPosted)) {
+                    $raw = trim((string)$nbPresentPosted[$regId]);
+                    $reg->updateNbPresent(
+                        in_array($status, $presentStatuses, true) && $raw !== '' ? (int)$raw : null
+                    );
                 }
             }
         }
@@ -1978,14 +2026,16 @@ class RegistrationsController extends AbstractController
         }
 
         $registeredBy = $this->login->isSuperAdmin() ? null : (int)$this->login->id;
+        $nbPersons = $this->postedNbPersons($request, $session->getEvent());
 
-        if (Registration::createWalkIn($this->zdb, $id, $member_id, $registeredBy)) {
-            $session->incrementRegistrations();
+        if (Registration::createWalkIn($this->zdb, $id, $member_id, $registeredBy, $nbPersons)) {
+            $session->incrementRegistrations($nbPersons);
             $this->history->add(
                 _T('[Courses] Walk-in attendance recorded', 'courses'),
                 HistoryLabel::join(
                     HistoryLabel::session($session),
-                    HistoryLabel::member($this->zdb, $member_id)
+                    HistoryLabel::member($this->zdb, $member_id),
+                    HistoryLabel::nbPersons($session->getEvent(), $nbPersons)
                 )
             );
             $this->flash->addMessage('success_detected', _T('Walk-in attendance recorded.', 'courses'));

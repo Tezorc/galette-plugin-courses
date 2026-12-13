@@ -690,6 +690,69 @@ Ces tests ont ete valides par mutation : casser le dedup par `session_id`, la br
 
 - Aucune migration BDD, aucune nouvelle chaine i18n (les 5 libelles `From / Until / Reason / Duration / Status` etaient deja traduits dans le thead). Aucun changement desktop (toutes les regles sont sous `max-width:767px`). Pas de regression sur la regle tablet `≤1024px` qui continue de cacher Duration sur les tailles intermediaires (la table reste tabulaire entre 768 et 1024 px).
 
+### Evolution - Nombre de personnes par inscription (soiree de Noel)
+
+**Statut :** TERMINEE (branche `dev-galette-1.4` uniquement, `dbver` 0.8)
+
+- Demande utilisateur : creer un evenement qui n'est pas un cours, « une soiree
+  de noel », ou « il faut pouvoir selectionner le nombre de personne presente »,
+  avec « une coche pour selectionner si un nombre de personne est a preciser
+  pour chaque inscription ». Livre sur la seule ligne 1.4, a la demande.
+
+#### Realisation
+
+- Schema 0.8 (`upgrade-to-0.8-*.sql`) : `events.ask_nb_persons` (la case) et
+  `events.max_persons_per_registration` (plafond, NULL = seule la capacite
+  limite) ; `registrations.nb_persons` (annonce, defaut 1) et
+  `registrations.nb_present` (pointage, NULL = non saisi) ;
+  `waitlist.nb_persons` (defaut 1). Les valeurs par defaut laissent
+  l'existant intact.
+- `sessions.current_registrations` compte desormais des **personnes** (somme
+  de `nb_persons`), et non plus des lignes : `incrementRegistrations()` /
+  `decrementRegistrations()` prennent un nombre, `Session::hasRoomFor(n)`
+  remplace `isFull()` la ou un groupe s'inscrit (`doRegister`,
+  `doProxyRegister`). Toutes les jauges, les taux de remplissage et le
+  minimum de capacite en edition de seance suivent sans autre changement.
+- `Event::normalizeNbPersons()` est la regle unique : 1 si la case est
+  decochee, sinon borne a [1, plafond]. Le controleur ne fait jamais confiance
+  au `max` du champ HTML.
+- Liste d'attente : `Waitlist::promoteFirst()` reprend `nb_persons` et
+  **ne promeut personne** si la tete de liste ne tient pas (FIFO strict) ; les
+  boucles appelantes s'arretent sur le `null`.
+- Pointage : colonne *Présents* (`nb_present[id]`), enregistree seulement
+  pour une ligne pointee present ; elle ne touche pas la jauge. Ajout hors
+  inscription : `createWalkIn()` stocke le nombre en annonce et en presents.
+- Hors champ : inscription d'un membre rattache (toujours 1 personne), seances
+  multi-creneaux de *Trouver une seance* (1 personne), modification du nombre
+  apres inscription. Les statistiques comptent toujours des lignes de
+  presence, et ignorent les evenements « Autre » (evolution suivante).
+
+### Evolution - Statistiques : evenements de type « Autre » exclus
+
+**Statut :** TERMINEE (branche `dev-galette-1.4` uniquement)
+
+- Demande utilisateur : « ne pas tenir compte des evenements "autres" pour les
+  statistiques ». Une soiree de Noel ou une reunion n'est pas une activite :
+  elle gonflait les presences, l'assiduite et la presence des moniteurs.
+
+#### Realisation
+
+- `EventType::isOtherLabel()` / `getOtherTypeIds()` : le type est reconnu par
+  son **libelle** (`autre` ou `other`, casse et espaces ignores), son id
+  dependant de l'installation (7 dans le script d'installation).
+- `StatsController` : chaque requete filtre
+  `s.event_id NOT IN (SELECT id_event FROM events WHERE type_id IN (...))`
+  (ids entiers, condition construite une fois par requete). Compteurs,
+  presences par mois, top evenements, taux de remplissage, assidus, seances a
+  venir.
+- Membres actifs / inactifs et presence des moniteurs : la condition est dans
+  la jointure sur les seances, pas dans le `WHERE`, pour qu'un adherent venu
+  seulement a un evenement « Autre » reste liste, comme inactif.
+- Aucune migration, aucune chaine i18n nouvelle. Test :
+  `NbPersonsTest::testOtherTypeIsRecognisedByLabel`.
+- Tests : `tests/Unit/Entity/NbPersonsTest.php` (normalisation, plafond,
+  `hasRoomFor`).
+
 ### Evolution - Solliciter un moniteur pour une seance
 
 **Statut :** TERMINEE (lot 3 sur 3 du chantier disponibilites moniteurs)

@@ -47,6 +47,13 @@
                         {% endfor %}
                     </select>
                 </div>
+                {% if event.asksNbPersons() %}
+                    <div class="field">
+                        <label for="proxy_nb_persons">{{ _T("Number of persons", "courses") }}</label>
+                        <input type="number" id="proxy_nb_persons" name="nb_persons" value="1" min="1"{% if event.getMaxPersonsPerRegistration() is not null %} max="{{ event.getMaxPersonsPerRegistration() }}"{% endif %} required/>
+                        <span class="tip">{{ _T("Including the member. If they do not all fit, the member goes on the waitlist.", "courses") }}</span>
+                    </div>
+                {% endif %}
                 <button type="submit" class="ui primary labeled icon button">
                     <i class="check icon" aria-hidden="true"></i>
                     {{ _T("Register", "courses") }}

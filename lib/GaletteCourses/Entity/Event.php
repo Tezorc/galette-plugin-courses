@@ -61,6 +61,8 @@ class Event
     private ?string $initial_session_date = null;
     private string $status = self::STATUS_DRAFT;
     private ?int $register_deadline_days = null;
+    private bool $ask_nb_persons = false;
+    private ?int $max_persons_per_registration = null;
     private int $creator_id = 0;
     private string $creation_date = '';
 
@@ -128,6 +130,9 @@ class Event
         $this->initial_session_date = !empty($rs->initial_session_date) ? (string)$rs->initial_session_date : null;
         $this->status = (string)$rs->status;
         $this->register_deadline_days = $rs->register_deadline_days !== null ? (int)$rs->register_deadline_days : null;
+        $this->ask_nb_persons = (bool)($rs->ask_nb_persons ?? 0);
+        $this->max_persons_per_registration = isset($rs->max_persons_per_registration)
+            ? (int)$rs->max_persons_per_registration : null;
         $this->creator_id = (int)$rs->creator_id;
         $this->creation_date = (string)$rs->creation_date;
         $this->groups_loaded = false;
@@ -235,6 +240,10 @@ class Event
         $this->no_instructor_needed = isset($post['no_instructor_needed'])
             && $post['no_instructor_needed'] == '1';
         $this->register_deadline_days = !empty($post['register_deadline_days']) ? (int)$post['register_deadline_days'] : null;
+        $this->ask_nb_persons = isset($post['ask_nb_persons']) && $post['ask_nb_persons'] == '1';
+        $this->max_persons_per_registration = $this->ask_nb_persons && !empty($post['max_persons_per_registration'])
+            ? max(1, (int)$post['max_persons_per_registration'])
+            : null;
 
         if (!empty($post['session_date'])) {
             $this->initial_session_date = (string)$post['session_date'];
@@ -296,6 +305,8 @@ class Event
                 'initial_session_date' => $this->initial_session_date,
                 'status' => $this->status,
                 'register_deadline_days' => $this->register_deadline_days,
+                'ask_nb_persons' => $this->ask_nb_persons ? 1 : 0,
+                'max_persons_per_registration' => $this->max_persons_per_registration,
             ];
 
             if (isset($this->id) && $this->id > 0) {
@@ -751,6 +762,41 @@ class Event
     public function isInstructorNotNeeded(): bool
     {
         return $this->no_instructor_needed;
+    }
+
+    /**
+     * Whether each registration states how many people come (social events:
+     * Christmas party, dinner...). Off = one registration is one person.
+     */
+    public function asksNbPersons(): bool
+    {
+        return $this->ask_nb_persons;
+    }
+
+    /**
+     * Cap on the number of people per registration, null when only the
+     * session capacity limits it. Meaningless when asksNbPersons() is false.
+     */
+    public function getMaxPersonsPerRegistration(): ?int
+    {
+        return $this->max_persons_per_registration;
+    }
+
+    /**
+     * Turn a posted head count into the number of people stored on a
+     * registration: always 1 when the event does not ask for it, otherwise
+     * clamped to [1, max per registration].
+     */
+    public function normalizeNbPersons(mixed $value): int
+    {
+        if (!$this->ask_nb_persons) {
+            return 1;
+        }
+        $n = max(1, (int)$value);
+        if ($this->max_persons_per_registration !== null) {
+            $n = min($n, $this->max_persons_per_registration);
+        }
+        return $n;
     }
 
     /**

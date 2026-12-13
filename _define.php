@@ -33,12 +33,12 @@ return new PluginDefinition(
     name: 'Galette Courses',
     desc: 'Courses and events management',
     author: 'ccag42 Team',
-    version: '0.7.2-dev',
+    version: '0.8.0-dev',
     compver: '1.4.0',
     route: 'courses',
     repository: 'Tezorc/galette-plugin-courses',
-    date: '2026-11-16',
-    dbver: 0.7,
+    date: '2026-12-13',
+    dbver: 0.8,
     acls: [
         // Event authorship: routes are 'member' but each handler enforces
         // denyUnlessCanAuthorEvents() (admin/staff/group manager/instructor on

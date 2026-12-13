@@ -1465,7 +1465,8 @@ class SessionsController extends AbstractPluginController
             return $response->withStatus(302)->withHeader('Location', $this->routeparser->urlFor('coursesSessionShow', ['id' => (string)$id]));
         }
 
-        $memberId = Waitlist::promoteFirst($this->zdb, $session);
+        // Manual promotion: the manager decides, capacity is not enforced.
+        $memberId = Waitlist::promoteFirst($this->zdb, $session, true);
         if ($memberId === null) {
             $this->flash->addMessage('warning_detected', _T('The waitlist is empty.', 'courses'));
         } else {
@@ -1564,6 +1565,7 @@ class SessionsController extends AbstractPluginController
             $reg = new Registration($this->zdb);
             $reg->setSessionId($newId);
             $reg->setMemberId($wlEntry->getMemberId());
+            $reg->setNbPersons($wlEntry->getNbPersons());
             $reg->store($newSession);
             // Notify each member they have been automatically registered in the new session
             $notification->notifyWaitlistPromotion($newSession, $event, $wlEntry->getMemberId());
@@ -1731,7 +1733,7 @@ class SessionsController extends AbstractPluginController
         $regsData = [];
         try {
             $select = $this->zdb->select(Registration::TABLE, 'r');
-            $select->columns(['id_registration', 'member_id', 'registration_date', 'status']);
+            $select->columns(['id_registration', 'member_id', 'registration_date', 'status', 'nb_persons', 'nb_present']);
             $select->join(
                 ['a' => PREFIX_DB . \Galette\Entity\Adherent::TABLE],
                 'r.member_id = a.id_adh',
@@ -1752,7 +1754,7 @@ class SessionsController extends AbstractPluginController
         $waitlistData = [];
         try {
             $select = $this->zdb->select(Waitlist::TABLE, 'w');
-            $select->columns(['position', 'added_date', 'member_id']);
+            $select->columns(['position', 'added_date', 'member_id', 'nb_persons']);
             $select->join(
                 ['a' => PREFIX_DB . \Galette\Entity\Adherent::TABLE],
                 'w.member_id = a.id_adh',
@@ -1770,6 +1772,8 @@ class SessionsController extends AbstractPluginController
 
         // --- Build CSV rows ---
         $rows = [];
+        // Events asking for a head count get "Persons" / "Present" columns.
+        $withPersons = $event->asksNbPersons();
 
         // Section 1: Registered members
         $rows[] = [_T('Registered members', 'courses')];
@@ -1782,6 +1786,10 @@ class SessionsController extends AbstractPluginController
             _T('Registration date', 'courses'),
             _T('Attendance', 'courses'),
         ];
+        if ($withPersons) {
+            $rows[count($rows) - 1][] = _T('Persons', 'courses');
+            $rows[count($rows) - 1][] = _T('Persons present', 'courses');
+        }
 
         foreach ($regsData as $r) {
             $statusLabel = match ((string)$r->status) {
@@ -1803,6 +1811,10 @@ class SessionsController extends AbstractPluginController
                 (string)($r->registration_date ?? ''),
                 $statusLabel,
             ];
+            if ($withPersons) {
+                $rows[count($rows) - 1][] = (string)max(1, (int)($r->nb_persons ?? 1));
+                $rows[count($rows) - 1][] = $r->nb_present !== null ? (string)(int)$r->nb_present : '';
+            }
         }
 
         // Blank separator
@@ -1819,6 +1831,9 @@ class SessionsController extends AbstractPluginController
             _T('Phone', 'courses'),
             _T('Added date', 'courses'),
         ];
+        if ($withPersons) {
+            $rows[count($rows) - 1][] = _T('Persons', 'courses');
+        }
 
         foreach ($waitlistData as $r) {
             $tel = trim((string)($r->tel_adh ?? ''));
@@ -1833,6 +1848,9 @@ class SessionsController extends AbstractPluginController
                 $phone,
                 (string)($r->added_date ?? ''),
             ];
+            if ($withPersons) {
+                $rows[count($rows) - 1][] = (string)max(1, (int)($r->nb_persons ?? 1));
+            }
         }
 
         // --- Generate CSV with UTF-8 BOM for Excel ---

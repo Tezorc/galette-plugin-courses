@@ -512,9 +512,16 @@
                             {% set wl_children_count = (browse_eligible_children[sid] is defined) ? browse_eligible_children[sid]|length : 0 %}
                             {% set wl_total_options = wl_self_count + wl_children_count %}
 
+                            {% if ev.asksNbPersons() and wl_self_count == 1 %}
+                                {% set nbp_max = ev.getMaxPersonsPerRegistration() %}
+                                <div class="courses-nb-persons courses-nb-persons-card">
+                                    <label for="nb-persons-wl-{{ sid }}">{{ _T("Number of persons", "courses") }}</label>
+                                    <input type="number" id="nb-persons-wl-{{ sid }}" name="nb_persons" form="waitlist-self-{{ sid }}" value="1" min="1"{% if nbp_max is not null %} max="{{ nbp_max }}"{% endif %} required/>
+                                </div>
+                            {% endif %}
                             {% if wl_total_options == 1 and browse_can_self_register[sid] %}
                                 {# Seule option : le membre lui-même #}
-                                <form action="{{ url_for("coursesDoWaitlist", {"id": sid}) }}" method="post" class="ui form courses-inline-form">
+                                <form id="waitlist-self-{{ sid }}" action="{{ url_for("coursesDoWaitlist", {"id": sid}) }}" method="post" class="ui form courses-inline-form">
                                     <input type="hidden" name="redirect_to" value="my_registrations"/>
                                     <button type="submit" class="ui tiny labeled icon blue button">
                                         <i class="clock icon" aria-hidden="true"></i>
@@ -577,10 +584,18 @@
                             {% set children_count = (browse_eligible_children[sid] is defined) ? browse_eligible_children[sid]|length : 0 %}
                             {% set total_options = self_count + children_count %}
 
+                            {% if ev.asksNbPersons() and self_count == 1 %}
+                                {% set nbp_max = ev.getMaxPersonsPerRegistration() %}
+                                {% if s.getRemainingSpots() is not null and (nbp_max is null or s.getRemainingSpots() < nbp_max) %}{% set nbp_max = s.getRemainingSpots() %}{% endif %}
+                                <div class="courses-nb-persons courses-nb-persons-card">
+                                    <label for="nb-persons-reg-{{ sid }}">{{ _T("Number of persons", "courses") }}</label>
+                                    <input type="number" id="nb-persons-reg-{{ sid }}" name="nb_persons" form="register-self-{{ sid }}" value="1" min="1"{% if nbp_max is not null %} max="{{ nbp_max }}"{% endif %} required/>
+                                </div>
+                            {% endif %}
                             {% if total_options == 1 and self_count == 1 %}
                                 {# Seule option : le membre lui-meme — on affiche le nickname si dispo #}
                                 {% set self_nick = (reg_members[login.id] is defined and reg_members[login.id].nickname) ? reg_members[login.id].nickname : '' %}
-                                <form action="{{ url_for("coursesDoRegister", {"id": sid}) }}" method="post" class="ui form courses-inline-form">
+                                <form id="register-self-{{ sid }}" action="{{ url_for("coursesDoRegister", {"id": sid}) }}" method="post" class="ui form courses-inline-form">
                                     <input type="hidden" name="redirect_to" value="my_registrations"/>
                                     <button type="submit" class="ui tiny labeled icon primary button">
                                         <i class="user plus icon" aria-hidden="true"></i>
@@ -784,6 +799,11 @@
                                         </span>
                                     {% else %}
                                         <span class="ui green label">{{ reg.getStatusLabel() }}</span>
+                                    {% endif %}
+                                    {% if ev.asksNbPersons() %}
+                                        <span class="ui teal basic label" title="{{ _T("Number of persons", "courses") }}">
+                                            <i class="users icon" aria-hidden="true"></i>{{ _T("%d person(s)", "courses")|format(reg.getNbPersons()) }}
+                                        </span>
                                     {% endif %}
                                     {% if my_conflicts[reg.getId()] is defined %}
                                         <span class="ui orange basic label" title="{{ _T("Schedule conflict with:", "courses") }} {{ my_conflicts[reg.getId()]|join(' ; ') }}">

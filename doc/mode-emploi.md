@@ -208,6 +208,19 @@ Pour qu'un adherent puisse s'inscrire a une seance :
      La page de la seance affiche cette date en clair sous la regle (« Inscriptions possibles jusqu'au 16/09/2026 inclus »), pour que personne n'ait a faire le calcul.
      **La gestion n'est pas concernee** : le delai et la fermeture du jour meme ne s'appliquent qu'a l'inscription d'un membre par lui-meme (ou par son foyer). Un staff, un responsable de groupe ou un moniteur de la seance peut encore inscrire quelqu'un via *Inscrire un membre* le matin meme. Restent bloquantes pour eux aussi : une seance annulee, une seance fermee, une seance passee. Et pour quelqu'un qui se presente sans avoir ete inscrit, le formulaire **hors inscription** de la feuille de pointage (Annexe B) reste la voie la plus directe.
    - **Autoriser les inscriptions aux seances sans moniteur affecte** (Phase 40) : si coche, les membres peuvent s'inscrire des la creation/validation de la seance sans attendre qu'un moniteur volontaire soit affecte. Si decoche (defaut), l'inscription reste bloquee tant qu'aucun moniteur n'est affecte (comportement historique).
+   - **Demander le nombre de personnes à chaque inscription** (0.8, branche Galette 1.4) : pour un evenement convivial (soiree de Noel, repas...). Chaque inscription indique combien de personnes viennent (l'adherent compris) et la **capacite compte des personnes, plus des inscriptions** : une inscription pour 4 prend 4 places. **Nombre maximum de personnes par inscription** (visible une fois la case cochee) plafonne la saisie ; vide, seule la capacite de la seance limite. Case decochee : une inscription = une personne, comme avant.
+
+   Pour une **soiree de Noel** : type *Autre*, evenement non recurrent (une seule seance), **Pas de moniteur nécessaire** coche (sinon personne ne peut s'inscrire tant qu'aucun moniteur n'est affecte), **Demander le nombre de personnes** coche, et une capacite en nombre de convives.
+
+   **Nombre de personnes, ce qui change ailleurs** (evenements dont la case est cochee) :
+   - *Inscription* : un champ **Nombre de personnes** (1 par defaut) accompagne le bouton **S'inscrire** et le bouton **Rejoindre la liste d'attente**, sur la fiche seance et dans *Trouver une seance*. Il ne vaut que pour l'inscription de l'adherent lui-meme : un membre rattache inscrit depuis le menu compte pour une personne. Si le groupe ne tient pas dans les places restantes, l'inscription est refusee avec le nombre de places libres ; on peut reduire le nombre ou rejoindre la liste d'attente.
+   - *Inscrire un membre* (gestion) : meme champ ; si le groupe ne tient pas, le membre part en liste d'attente avec ce nombre.
+   - *Liste d'attente* : la promotion reprend le nombre annonce et reste **strictement dans l'ordre** : si la premiere personne de la liste vient a 4 et qu'il ne reste que 2 places, personne n'est promu (on ne double pas une famille au profit d'un plus petit groupe derriere). Le bouton de promotion manuelle de la gestion, lui, promeut la tete de liste meme si cela depasse la capacite, comme avant.
+   - *Fiche seance* : la jauge compte les personnes ; l'en-tete des inscrits affiche le total de personnes, chaque ligne son nombre.
+   - *Feuille de pointage* : deux colonnes, **Personnes** (annonce) et **Présents** (pre-rempli avec l'annonce, a corriger si besoin). Le nombre de presents n'est enregistre que pour une ligne pointee *Present* ; il ne modifie pas la jauge. L'ajout **hors inscription** demande aussi un nombre de personnes.
+   - *Export CSV* : colonnes **Personnes** et **Présents** pour les inscrits, **Personnes** pour la liste d'attente.
+   - *Statistiques* : un evenement de type **Autre** (comme la soiree de Noel) n'y figure pas du tout (voir section 11). Pour les autres types, elles comptent toujours des lignes de presence (un adherent present = 1), pas des convives.
+   - Pas de modification du nombre apres coup : pour passer de 3 a 4, se desinscrire puis se reinscrire (ou la gestion desinscrit et reinscrit).
    - **Statut** : statut de l'evenement (voir ci-dessous)
 
 3. Section **Planification** :
@@ -476,7 +489,7 @@ Sur la page de detail d'une seance, un bouton **"Exporter"** apparait en haut de
 
 Le fichier CSV telecharge (nomme `seance_{date}_{evenement}.csv`) contient deux sections :
 
-**Section 1 - Membres inscrits** : Nom, Prenom, Pseudo, Email, Telephone (fixe / mobile), Date d'inscription, Presence (Inscrit / Present / Absent / Absent excuse / Present non inscrit)
+**Section 1 - Membres inscrits** : Nom, Prenom, Pseudo, Email, Telephone (fixe / mobile), Date d'inscription, Presence (Inscrit / Present / Absent / Absent excuse / Present non inscrit) ; plus **Personnes** et **Présents** si l'evenement demande le nombre de personnes
 
 **Section 2 - Liste d'attente** : Position, Nom, Prenom, Pseudo, Email, Date d'ajout
 
@@ -496,6 +509,8 @@ Le fichier .ics genere contient les informations de la seance (nom, date, horair
 Le menu **Gestion des inscriptions > Statistiques** affiche un tableau de bord complet. **Toute la page depend de la periode** choisie dans le bandeau en tete (dates **Du** / **Au**, par defaut du 1er janvier a aujourd'hui, avec les raccourcis Ce mois-ci, 3 derniers mois, 6 derniers mois, Cette annee, L'annee derniere) : compteurs, graphiques et tableaux portent tous sur les **seances datees dans cette periode**. Le rattachement se fait sur la date de la seance, pas sur la date a laquelle l'adherent s'est inscrit.
 
 Ce que la page suit, c'est la **presence** des adherents : est comptee comme **presence** une ligne pointee **Present** (inscrit et venu) ou **Present (non inscrit)** (venu sans inscription). Une inscription non pointee, une absence (excusee ou non) ou une annulation ne comptent pas. Les statistiques ne valent donc que si le pointage est fait.
+
+**Les evenements de type « Autre » sont exclus de toute la page** (branche Galette 1.4) : soiree de Noel, reunion, repas... ne sont pas des activites et fausseraient l'assiduite. Leurs seances, presences et encadrants ne comptent dans aucun compteur, graphique ou tableau, et un adherent venu seulement a un evenement « Autre » sur la periode figure parmi les **inactifs**. Le type est reconnu par son libelle (« Autre », ou « Other »), pas par son numero. Pour qu'un evenement compte, lui donner un autre type.
 
 - **Compteurs** : 4 cards colorees en ligne avec grand chiffre et icone — vert = evenements ayant au moins une seance sur la periode, teal = seances de la periode, orange = **presences** sur ces seances, bleu = seances ouvertes **a venir** dans la periode (entre aujourd'hui et la date de fin, donc 0 pour une periode entierement passee)
 - **Presences par mois** : graphique en barres Chart.js (barres vertes), un mois par barre sur la periode, selon le mois de la seance
@@ -1544,6 +1559,7 @@ Le menu **Gestion des inscriptions** apparait si vous etes dans l'un de ces deux
    - **Restreindre à certains groupes** puis **Groupes autorisés** : sans restriction, l'evenement est ouvert a tous les adherents
    - **Autoriser les inscriptions aux séances sans moniteur affecté** : decoche, les adherents ne peuvent s'inscrire qu'une fois un moniteur volontaire
    - **Pas de moniteur nécessaire (organisateur en contact)** : pour les evenements qui n'en demandent pas
+   - **Demander le nombre de personnes à chaque inscription** et **Nombre maximum de personnes par inscription** : pour une soiree, un repas ; la capacite compte alors des personnes (voir *Nombre de personnes* dans le corps du document)
    - **Date de début** : date de la premiere seance
    - **Créneaux horaires** : au moins un, avec heure de debut et de fin. Chaque creneau porte en plus une case **Actif** et une saison facultative (**En saison à partir du** / **jusqu'au**, en jour et mois, sans annee — voir la section *Horaires saisonniers* du corps du document).
 3. Cliquer sur **Enregistrer**
@@ -1665,7 +1681,7 @@ Une ligne a laquelle on ne touche pas part **presente** : le select est preselec
 
 **Gestion des inscriptions > Statistiques** vous est ouvert des lors que vous etes affecte comme moniteur sur **au moins une seance** — passee ou a venir, peu importe laquelle. Le simple fait d'etre responsable de groupe ne suffit pas : tant que vous ne vous etes jamais porte volontaire, l'entree de menu n'apparait pas.
 
-Vous y voyez exactement les memes chiffres que le staff, **a l'echelle du club entier** et non de vos seules seances, tous calcules sur la periode choisie en tete de page : compteurs, presences par mois, top evenements, taux de remplissage, taux de participation, presence des moniteurs, et la liste nominative des adherents actifs et inactifs. La section **Presence des moniteurs** vous situe par rapport aux autres encadrants (seances assurees, mois actifs).
+Vous y voyez exactement les memes chiffres que le staff, **a l'echelle du club entier** et non de vos seules seances (evenements de type *Autre* exclus), tous calcules sur la periode choisie en tete de page : compteurs, presences par mois, top evenements, taux de remplissage, taux de participation, presence des moniteurs, et la liste nominative des adherents actifs et inactifs. La section **Presence des moniteurs** vous situe par rapport aux autres encadrants (seances assurees, mois actifs).
 
 Seule difference avec la vue du staff : les noms d'adherents ne sont pas cliquables, car les fiches adherents restent reservees au staff par Galette lui-meme.
 

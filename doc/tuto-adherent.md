@@ -173,6 +173,14 @@ chaque membre rattache eligible.
 Les personnes **deja inscrites a cette seance n'apparaissent pas** dans le
 menu : il ne montre que ce qui reste a faire.
 
+> **Soiree, repas : combien serez-vous ?** Pour certains evenements (soiree de
+> Noel, repas...), un champ **Nombre de personnes** apparait a cote du bouton
+> d'inscription. Indiquez combien vous serez **en vous comptant** (1 si vous
+> venez seul). S'il ne reste pas assez de places pour tout le monde,
+> l'inscription est refusee et le message indique combien de places restent :
+> inscrivez moins de personnes ou rejoignez la liste d'attente. Pour changer le
+> nombre ensuite, desinscrivez-vous puis reinscrivez-vous.
+
 ### Inscrire plusieurs membres rattaches
 
 **Chaque inscription est individuelle.** Il n'y a pas de case a cocher
