@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace GaletteCourses;
 
+use Galette\Core\Db;
 use Galette\Core\GalettePlugin;
+use Galette\Core\Login;
 use Galette\Core\Plugins\MenuProviderInterface;
 use Galette\Core\Plugins\DashboardProviderInterface;
 use Galette\Core\Plugins\MemberActionProviderInterface;
@@ -40,9 +42,22 @@ class PluginGaletteCourses extends GalettePlugin implements
     DashboardProviderInterface,
     MemberActionProviderInterface
 {
+    /**
+     * Galette 1.4 no longer sets the $login and $zdb globals: the plugin class
+     * is built by the container, which injects them (as it does for the core
+     * MainMenu). Reading the globals left $login null and broke every page
+     * rendering a menu.
+     */
+    public function __construct(
+        private readonly Login $login,
+        private readonly Db $zdb
+    ) {
+    }
+
     public function getMenus(): array
     {
-        global $login, $zdb;
+        $login = $this->login;
+        $zdb = $this->zdb;
 
         $menus = [];
 
@@ -183,7 +198,7 @@ class PluginGaletteCourses extends GalettePlugin implements
 
     public function getDashboards(): array
     {
-        global $login;
+        $login = $this->login;
 
         $dashboards = [];
         if ($login->isAdmin() || $login->isStaff()) {
@@ -203,7 +218,8 @@ class PluginGaletteCourses extends GalettePlugin implements
 
     public function getMyDashboards(): array
     {
-        global $login, $zdb;
+        $login = $this->login;
+        $zdb = $this->zdb;
 
         // Phase 47.1: same gate as the menu — super admin / accounts without
         // an Adherent record do not see the "My registrations" tile.
@@ -294,10 +310,9 @@ class PluginGaletteCourses extends GalettePlugin implements
     public function isInstalled(): bool
     {
         try {
-            global $zdb;
-            $select = $zdb->select('courses_events');
+            $select = $this->zdb->select('courses_events');
             $select->limit(1);
-            $zdb->execute($select);
+            $this->zdb->execute($select);
             return true;
         } catch (\Throwable $e) {
             return false;
