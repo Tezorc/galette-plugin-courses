@@ -109,6 +109,17 @@ update*) tant qu'un administrateur n'a pas lance la mise a jour de la base
 depuis **Configuration › Plugins** ; verifier ensuite la ligne
 `galette_plugins` du plugin.
 
+Le cache Twig de la production est aussi a vider apres chaque depot de
+fichiers : supprimer `galette/data/cache/v*/templates` sur le serveur (il est
+recree), puis recharger avec Ctrl+F5. Sinon Galette sert les gabarits compiles
+de l'ancienne version : en decembre 2026 (0.8.0), base a jour, case cochee,
+mais le champ « Nombre de personnes » restait invisible tant que ce dossier
+n'avait pas ete supprime. Dans l'assistant de mise a jour, trois pieges
+verifies sur la base de test 1.3.4 : choisir **Mise a jour** (jamais
+*Nouvelle installation*, qui supprime les tables), cocher la tranche de
+version actuelle (0.7 -> « comprise entre 0.7 et 0.8 »), et aller jusqu'a
+l'ecran **Fin !**, seul moment ou la version est ecrite dans `galette_plugins`.
+
 ### Travailler sur les deux en parallele
 
 Pour eviter les allers-retours de branche, un worktree dedie :
