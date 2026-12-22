@@ -14,7 +14,19 @@ fatales (`$authenticate` indefini, menus muets, `csrf.html.twig` absent).
 |---|---|---|
 | `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.1 depuis octobre 2026) et base de test locale, stack Docker `C:\dev\galette-nightly` |
 | `dev-galette-1.4` | 1.4 (develop) | aucune pour l'instant : ligne de developpement, testee dans `galette-nightly` une fois son image en 1.4 avec CSP (`csp_nonce()`) |
+| `dev-galette-2.0` | 2.0 (develop, ex-1.4 renumerotee 2.0.0 en decembre 2026) | aucune pour l'instant : testee dans `galette-nightly`, qui tourne en 2.0-dev depuis le 2026-12-22 |
 | `main` | 1.2 | aucune : ligne 1.2 abandonnee, gelee |
+
+`dev-galette-2.0` = `dev-galette-1.4` + adaptation 2.0 (`galette/docs/UPGRADE-2.0.md`
+du coeur) : `compver: 2.0.0` ; les filtres (`Pagination`) se construisent avec
+`Preferences` (`new SessionsList($this->preferences)`, plus de constructeur
+propre) et les depots `Events` / `Sessions` exigent leurs filtres ; plus de
+`Mailing` en session (le coeur ne le relit plus) : `redirectToMailing()` pose
+un `MembersList` avec `selected` sous la cle `members_sendmail_filter` du coeur,
+comme la liste des membres ; groupes d'un membre par
+`Groups::getMemberGroupIds()` ; preferences et modeles de courriels dans le
+menu **Configuration** (`$menus['configuration']`). La ligne 1.4 n'aura pas de
+version publiee : le coeur l'a renumerotee 2.0.0, `dev-galette-1.4` est gelee.
 
 `dev-galette-1.4` = `dev-galette-1.3` + adaptation 1.4 (voir
 `galette/docs/UPGRADE-1.4.md` du coeur) : `_define.php` retourne un

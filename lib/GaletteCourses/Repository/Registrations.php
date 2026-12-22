@@ -44,9 +44,19 @@ class Registrations
         private Db $zdb,
         private ?RegistrationsList $filters = null
     ) {
+    }
+
+    /**
+     * Filters of the list. Only getList() and getAvailableNames() read them;
+     * the getFor*() lookups do not, so callers that only use those may build
+     * the repository without filters (Galette 2.0 filters need Preferences).
+     */
+    private function filters(): RegistrationsList
+    {
         if ($this->filters === null) {
-            $this->filters = new RegistrationsList();
+            throw new \LogicException('Registrations repository built without filters');
         }
+        return $this->filters;
     }
 
     /**
@@ -65,13 +75,13 @@ class Registrations
             $countSelect->columns(['count' => new Expression('COUNT(*)')]);
             $results = $this->zdb->execute($countSelect);
             $this->count = (int)$results->current()->count;
-            $this->filters->setCounter($this->count);
+            $this->filters()->setCounter($this->count);
 
             // Order
             $select->order('r.registration_date DESC');
 
             // Pagination
-            $this->filters->setLimits($select);
+            $this->filters()->setLimits($select);
 
             $results = $this->zdb->execute($select);
             $registrations = [];
@@ -159,26 +169,26 @@ class Registrations
 
     private function buildWhereClause(Select $select): void
     {
-        if ($this->filters->session_filter !== null) {
-            $select->where->equalTo('r.session_id', $this->filters->session_filter);
+        if ($this->filters()->session_filter !== null) {
+            $select->where->equalTo('r.session_id', $this->filters()->session_filter);
         }
 
-        if ($this->filters->member_filter !== null) {
-            $select->where->equalTo('r.member_id', $this->filters->member_filter);
+        if ($this->filters()->member_filter !== null) {
+            $select->where->equalTo('r.member_id', $this->filters()->member_filter);
         }
 
-        if ($this->filters->status_filter !== null && $this->filters->status_filter !== '') {
-            $select->where->equalTo('r.status', $this->filters->status_filter);
+        if ($this->filters()->status_filter !== null && $this->filters()->status_filter !== '') {
+            $select->where->equalTo('r.status', $this->filters()->status_filter);
         } else {
             // By default, hide cancelled registrations
             $select->where->notEqualTo('r.status', Registration::STATUS_CANCELLED);
         }
 
         // Join sessions (+events) if any session/event-level filter is active
-        $needsSessionJoin = $this->filters->date_from !== null
-            || $this->filters->date_to !== null
-            || $this->filters->event_type_filter !== null
-            || ($this->filters->name_filter !== null && $this->filters->name_filter !== '');
+        $needsSessionJoin = $this->filters()->date_from !== null
+            || $this->filters()->date_to !== null
+            || $this->filters()->event_type_filter !== null
+            || ($this->filters()->name_filter !== null && $this->filters()->name_filter !== '');
 
         if ($needsSessionJoin) {
             $select->join(
@@ -187,15 +197,15 @@ class Registrations
                 []
             );
 
-            if ($this->filters->date_from !== null) {
-                $select->where->greaterThanOrEqualTo('s.session_date', $this->filters->date_from);
+            if ($this->filters()->date_from !== null) {
+                $select->where->greaterThanOrEqualTo('s.session_date', $this->filters()->date_from);
             }
-            if ($this->filters->date_to !== null) {
-                $select->where->lessThanOrEqualTo('s.session_date', $this->filters->date_to);
+            if ($this->filters()->date_to !== null) {
+                $select->where->lessThanOrEqualTo('s.session_date', $this->filters()->date_to);
             }
 
-            $needsEventJoin = $this->filters->event_type_filter !== null
-                || ($this->filters->name_filter !== null && $this->filters->name_filter !== '');
+            $needsEventJoin = $this->filters()->event_type_filter !== null
+                || ($this->filters()->name_filter !== null && $this->filters()->name_filter !== '');
 
             if ($needsEventJoin) {
                 $select->join(
@@ -203,11 +213,11 @@ class Registrations
                     's.event_id = e.' . Event::PK,
                     []
                 );
-                if ($this->filters->event_type_filter !== null) {
-                    $select->where->equalTo('e.type_id', $this->filters->event_type_filter);
+                if ($this->filters()->event_type_filter !== null) {
+                    $select->where->equalTo('e.type_id', $this->filters()->event_type_filter);
                 }
-                if ($this->filters->name_filter !== null && $this->filters->name_filter !== '') {
-                    $select->where->equalTo('e.name', $this->filters->name_filter);
+                if ($this->filters()->name_filter !== null && $this->filters()->name_filter !== '') {
+                    $select->where->equalTo('e.name', $this->filters()->name_filter);
                 }
             }
         }
@@ -238,8 +248,8 @@ class Registrations
                 []
             );
 
-            if ($this->filters->event_type_filter !== null) {
-                $select->where->equalTo('e.type_id', $this->filters->event_type_filter);
+            if ($this->filters()->event_type_filter !== null) {
+                $select->where->equalTo('e.type_id', $this->filters()->event_type_filter);
             }
 
             $select->order('e.name ASC');

@@ -59,10 +59,6 @@ class RegistrationsList extends Pagination
         'date_to',
     ];
 
-    public function __construct()
-    {
-        $this->reinit();
-    }
 
     protected function getDefaultOrder(): int|string
     {

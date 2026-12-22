@@ -46,11 +46,8 @@ class Events
     public function __construct(
         private Db $zdb,
         private Login $login,
-        private ?EventsList $filters = null
+        private EventsList $filters
     ) {
-        if ($this->filters === null) {
-            $this->filters = new EventsList();
-        }
     }
 
     /**

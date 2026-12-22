@@ -970,7 +970,7 @@ La preference est stockee en base de donnees. Tant qu'un adherent n'a pas decoch
 
 ## Preferences du plugin (staff / admin)
 
-Le menu **Gestion des inscriptions > Preferences** regroupe les parametres de configuration du plugin.
+Le menu **Configuration > Réglages des plugins > Cours** regroupe les parametres de configuration du plugin (Galette 2.0 ; en 1.3 : **Gestion des inscriptions > Preferences**). L'entree est visible du staff et des administrateurs.
 
 Les sections **Notifications email** et **Generation automatique** sont accessibles aux **administrateurs uniquement**. Les sections **Groupes de moniteurs** et **Dates de fermeture** sont accessibles au **staff et aux administrateurs**.
 
@@ -1072,7 +1072,7 @@ Trace cote Galette : le plugin ecrit dans l'historique `[Courses] Cron: sessions
 
 ## Modeles de courriels (admin)
 
-Le menu **Gestion des inscriptions > Modeles de courriels** (accessible aux **administrateurs uniquement**) permet de personnaliser les textes des emails automatiques du plugin.
+Le menu **Configuration > Réglages des plugins > Modèles de courriels des cours** (Galette 2.0 ; en 1.3 : **Gestion des inscriptions > Modeles de courriels**, accessible aux **administrateurs uniquement**) permet de personnaliser les textes des emails automatiques du plugin.
 
 14 modeles sont disponibles :
 
@@ -1427,7 +1427,7 @@ Pour personnaliser le plugin :
 > **Les corps de courriels surcharges ici sont des valeurs par defaut.**
 > `MailTemplate::load()` sert d'abord la ligne stockee en base
 > (`galette_courses_mail_templates`) quand elle existe. Si un modele a deja ete
-> personnalise depuis **Gestion des inscriptions > Modèles de courriels**, la
+> personnalise depuis **Configuration > Modèles de courriels des cours** (Galette 2.0), la
 > surcharge du fichier ne s'appliquera qu'apres un clic sur **Reinitialiser**
 > pour ce modele. Sur une installation neuve, elle s'applique directement.
 
@@ -1790,7 +1790,7 @@ Les deux operations sont tracees dans le journal Galette avec le detail de ce qu
 
 ### Preferences (staff pour les dates de fermeture, admin pour le reste)
 
-**Gestion des inscriptions > Preferences** :
+**Configuration > Réglages des plugins > Cours** (Galette 2.0) :
 
 **Dates de fermeture** (staff et admin) :
 
@@ -1820,7 +1820,7 @@ Les deux operations sont tracees dans le journal Galette avec le detail de ce qu
 
 ### Modeles de courriels (admin uniquement)
 
-**Gestion des inscriptions > Modèles de courriels** :
+**Configuration > Réglages des plugins > Modèles de courriels des cours** (Galette 2.0) :
 
 - Personnaliser les textes des 11 courriels automatiques (soumission, validation, rejet, récapitulatif moniteur + invitation nouvelle seance, seance ouverte avec/sans moniteur, récapitulatif membre hebdomadaire, promotion liste d'attente, annulation inscrits/liste d'attente)
 - Cliquer sur **Reinitialiser** pour revenir au modele par defaut

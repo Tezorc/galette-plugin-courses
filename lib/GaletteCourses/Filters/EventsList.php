@@ -53,10 +53,6 @@ class EventsList extends Pagination
         'name_filter',
     ];
 
-    public function __construct()
-    {
-        $this->reinit();
-    }
 
     protected function getDefaultOrder(): int|string
     {

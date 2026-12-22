@@ -2584,3 +2584,9 @@ msgstr "%d max. par inscription"
 
 msgid "Only %1$d spot(s) left for %2$d person(s). Member added to the waitlist (position %3$d)."
 msgstr "Il ne reste que %1$d place(s) pour %2$d personne(s). Membre ajouté à la liste d'attente (position %3$d)."
+
+msgid "Courses"
+msgstr "Cours"
+
+msgid "Courses email templates"
+msgstr "Modèles de courriels des cours"

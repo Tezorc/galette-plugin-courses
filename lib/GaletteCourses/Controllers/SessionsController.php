@@ -23,7 +23,9 @@ declare(strict_types=1);
 
 namespace GaletteCourses\Controllers;
 
+use Galette\Controllers\AbstractController;
 use Galette\Controllers\Crud\AbstractPluginController;
+use Galette\Filters\MembersList;
 use GaletteCourses\Entity\Event;
 use GaletteCourses\Entity\Household;
 use GaletteCourses\Entity\InstructorAvailability;
@@ -36,6 +38,7 @@ use GaletteCourses\Entity\EventType;
 use GaletteCourses\Filters\SessionsList;
 use GaletteCourses\HistoryLabel;
 use GaletteCourses\InstructorWithdrawal;
+use GaletteCourses\MemberInfo;
 use GaletteCourses\MemberPreferences;
 use GaletteCourses\Notification\CourseNotification;
 use GaletteCourses\PluginPreferences;
@@ -68,7 +71,7 @@ class SessionsController extends AbstractPluginController
             // First visit: no date filter. The repository already restricts the
             // list to a rolling window of the last 12 months, upcoming sessions
             // first — a date_from would only hide the past half of it.
-            $filters = new SessionsList();
+            $filters = new SessionsList($this->preferences);
         }
 
         if ($option !== null) {
@@ -135,12 +138,12 @@ class SessionsController extends AbstractPluginController
         $filter_name = $this->getFilterName('sessions');
 
         if (isset($post['clear_filter'])) {
-            $filters = new SessionsList();
+            $filters = new SessionsList($this->preferences);
         } else {
             if (isset($this->session->$filter_name)) {
                 $filters = $this->session->$filter_name;
             } else {
-                $filters = new SessionsList();
+                $filters = new SessionsList($this->preferences);
             }
 
             if (isset($post['event_filter'])) {
@@ -726,9 +729,8 @@ class SessionsController extends AbstractPluginController
 
                 if ($wasWithoutInstructor) {
                     $event = $session->getEvent();
-                    $instructorMember = new \Galette\Entity\Adherent($this->zdb, $memberId);
                     $notification = new CourseNotification($this->zdb, $this->preferences, new PluginPreferences($this->zdb), new MemberPreferences($this->zdb), $this->history);
-                    $notification->notifyInstructorAssigned($session, $event, (string)$instructorMember->sname);
+                    $notification->notifyInstructorAssigned($session, $event, MemberInfo::sname($this->zdb, $memberId));
                 }
             } else {
                 $this->flash->addMessage('error_detected', _T('An error occurred assigning the instructor.', 'courses'));
@@ -911,9 +913,8 @@ class SessionsController extends AbstractPluginController
                 }
 
                 if ($wasWithoutInstructor) {
-                    $instructorMember = new \Galette\Entity\Adherent($this->zdb, $memberId);
                     $notification = new CourseNotification($this->zdb, $this->preferences, new PluginPreferences($this->zdb), new MemberPreferences($this->zdb), $this->history);
-                    $notification->notifyInstructorAssigned($session, $event, (string)$instructorMember->sname);
+                    $notification->notifyInstructorAssigned($session, $event, MemberInfo::sname($this->zdb, $memberId));
                 }
 
                 // Phase 71: append #tab=mine when returning to the My-instructor page,
@@ -1231,8 +1232,7 @@ class SessionsController extends AbstractPluginController
                 $instructors = SessionInstructor::getForSession($this->zdb, $id);
                 $instructorName = '';
                 if (!empty($instructors)) {
-                    $adh = new \Galette\Entity\Adherent($this->zdb, $instructors[0]->getMemberId());
-                    $instructorName = (string)$adh->sname;
+                    $instructorName = MemberInfo::sname($this->zdb, (int)$instructors[0]->getMemberId());
                 }
                 $notification->notifyInstructorAssigned($session, $event, $instructorName);
             } else {
@@ -2047,10 +2047,9 @@ class SessionsController extends AbstractPluginController
         }
 
         $recipients = [];
-        foreach (array_unique($recipientIds) as $rid) {
-            $adh = new \Galette\Entity\Adherent($this->zdb, $rid);
-            if (!empty($adh->email)) {
-                $recipients[$rid] = $adh;
+        foreach (MemberInfo::getMany($this->zdb, $recipientIds) as $rid => $info) {
+            if ($info['email'] !== '') {
+                $recipients[] = $rid;
             }
         }
 
@@ -2062,10 +2061,30 @@ class SessionsController extends AbstractPluginController
             return $response->withStatus(302)->withHeader('Location', $redirectTo);
         }
 
-        $this->session->mailing = new \Galette\Core\Mailing($this->preferences, $recipients);
+        return $this->redirectToMailing($response, $recipients, $redirectTo);
+    }
+
+    /**
+     * Hand recipients over to the Galette mailing page.
+     *
+     * Galette 2.0 no longer reads a Mailing object from the session (entities
+     * hold services and cannot be serialized). The mailing page builds its
+     * own from the members selected in the `members_sendmail` filter, as the
+     * members list does: same key, hence the core getFilterName(), not the
+     * plugin one, which would prefix it with `plugin_courses`.
+     *
+     * @param int[] $memberIds
+     */
+    private function redirectToMailing(Response $response, array $memberIds, string $back): Response
+    {
+        $filters = new MembersList($this->preferences);
+        $filters->selected = array_values(array_unique($memberIds));
+        $key = AbstractController::getFilterName('members', ['suffix' => 'sendmail']);
+        $this->session->$key = $filters;
+        $this->session->redirect_mailing = $back;
 
         return $response->withStatus(302)
-            ->withHeader('Location', $this->routeparser->urlFor('mailing'));
+            ->withHeader('Location', $this->routeparser->urlFor('mailing') . '?mailing_new=new');
     }
 
     public function mailSession(Request $request, Response $response, int $id): Response
@@ -2105,20 +2124,12 @@ class SessionsController extends AbstractPluginController
 
         $memberIds = array_keys($memberIds);
 
-        // Build recipients array (member_id => Adherent) for Galette Mailing
-        $recipients = [];
-        foreach ($memberIds as $mid) {
-            $adh = new \Galette\Entity\Adherent($this->zdb, $mid);
-            if (!empty($adh->email)) {
-                $recipients[$mid] = $adh;
-            }
-        }
-
-        // Store mailing in session (Galette mailing page reads it when mailing_new is absent)
-        $this->session->mailing = new \Galette\Core\Mailing($this->preferences, $recipients);
-
-        return $response->withStatus(302)
-            ->withHeader('Location', $this->routeparser->urlFor('mailing'));
+        // Members without email are listed as unreachable by the mailing page.
+        return $this->redirectToMailing(
+            $response,
+            $memberIds,
+            $this->routeparser->urlFor('coursesSessionShow', ['id' => (string)$id])
+        );
     }
 
     /**
@@ -2184,7 +2195,7 @@ class SessionsController extends AbstractPluginController
         $volunteer_available_names = [];
 
         if ($can_volunteer) {
-            $volunteer_filters = new SessionsList();
+            $volunteer_filters = new SessionsList($this->preferences);
             $volunteer_filters->date_from = date('Y-m-d');
             $volunteer_filters->status_filter = Session::STATUS_OPEN;
             $volunteer_repo = new Sessions($this->zdb, $this->login, $volunteer_filters);
@@ -2254,7 +2265,7 @@ class SessionsController extends AbstractPluginController
             // eligibility scope as the volunteer list; sessions the user is already
             // instructor of are skipped (they appear in the "My instructor sessions"
             // tab cancelled section).
-            $cancelled_filters = new SessionsList();
+            $cancelled_filters = new SessionsList($this->preferences);
             $cancelled_filters->date_from = date('Y-m-d');
             $cancelled_filters->status_filter = Session::STATUS_CANCELLED;
             $cancelled_repo = new Sessions($this->zdb, $this->login, $cancelled_filters);

@@ -58,11 +58,8 @@ class Sessions
     public function __construct(
         private Db $zdb,
         private Login $login,
-        private ?SessionsList $filters = null
+        private SessionsList $filters
     ) {
-        if ($this->filters === null) {
-            $this->filters = new SessionsList();
-        }
     }
 
     /**

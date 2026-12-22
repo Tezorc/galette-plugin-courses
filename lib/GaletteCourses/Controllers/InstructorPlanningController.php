@@ -98,7 +98,7 @@ class InstructorPlanningController extends AbstractController
         }
         $to = date('Y-m-d', (int)strtotime($from . ' +' . (InstructorPlanning::WEEKS * 7 - 1) . ' days'));
 
-        $filters = new SessionsList();
+        $filters = new SessionsList($this->preferences);
         $filters->date_from = $from;
         $filters->date_to = $to;
         $filters->show = 0; // every session of the weeks, no paging

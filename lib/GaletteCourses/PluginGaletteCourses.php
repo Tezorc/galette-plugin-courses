@@ -184,27 +184,34 @@ class PluginGaletteCourses extends GalettePlugin implements
                 ];
             }
 
-            if ($login->isAdmin() || $login->isStaff()) {
-                $mgmtItems[] = [
-                    'label' => _T('Preferences', 'courses'),
-                    'route' => ['name' => 'coursesPreferences'],
-                    'icon'  => 'cog',
-                ];
-            }
-
-            if ($login->isAdmin() || $login->isSuperAdmin()) {
-                $mgmtItems[] = [
-                    'label' => _T('Email templates', 'courses'),
-                    'route' => ['name' => 'coursesMailTemplates'],
-                    'icon'  => 'envelope',
-                ];
-            }
-
             $menus[_T('Registrations management', 'courses')] = [
                 'title' => _T('Registrations management', 'courses'),
                 'icon'  => 'tasks',
                 'items' => $mgmtItems,
             ];
+        }
+
+        // Galette 2.0: settings pages belong to the core "Configuration" menu
+        // ("Plugin settings" section), named after the plugin. That menu is
+        // shown to whoever a plugin gives an entry, staff included.
+        $settingsItems = [];
+        if ($login->isAdmin() || $login->isStaff()) {
+            $settingsItems[] = [
+                'label' => _T('Courses', 'courses'),
+                'title' => _T('Courses plugin preferences', 'courses'),
+                'route' => ['name' => 'coursesPreferences'],
+                'icon'  => 'cog',
+            ];
+        }
+        if ($login->isAdmin() || $login->isSuperAdmin()) {
+            $settingsItems[] = [
+                'label' => _T('Courses email templates', 'courses'),
+                'route' => ['name' => 'coursesMailTemplates'],
+                'icon'  => 'envelope',
+            ];
+        }
+        if ($settingsItems !== []) {
+            $menus['configuration'] = ['items' => $settingsItems];
         }
 
         return $menus;

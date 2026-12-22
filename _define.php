@@ -27,17 +27,17 @@ declare(strict_types=1);
 
 use Galette\Core\Plugins\PluginDefinition;
 
-// Galette 1.4: the definition file returns a PluginDefinition, calling
-// $this->register() is deprecated (and compver 1.3.0 disables the plugin).
+// Galette 2.0: the definition file returns a PluginDefinition, calling
+// $this->register() is deprecated; a compver below 2.0.0 disables the plugin.
 return new PluginDefinition(
     name: 'Galette Courses',
     desc: 'Courses and events management',
     author: 'ccag42 Team',
-    version: '0.8.0-dev',
-    compver: '1.4.0',
+    version: '0.9.0-dev',
+    compver: '2.0.0',
     route: 'courses',
     repository: 'Tezorc/galette-plugin-courses',
-    date: '2026-12-13',
+    date: '2026-12-23',
     dbver: 0.8,
     acls: [
         // Event authorship: routes are 'member' but each handler enforces

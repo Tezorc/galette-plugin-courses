@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace GaletteCourses\Entity;
 
+use Galette\Repository\Groups;
 use ArrayObject;
 use Galette\Core\Db;
 use Galette\Core\Login;
@@ -479,10 +480,10 @@ class Event
             // No `children` dep: getGroups() then folds the children's groups
             // into the member's own (see canRegisterSelf), which would blur the
             // two branches below. Household members are walked explicitly.
-            $adherent = new \Galette\Entity\Adherent($this->zdb, (int)$login->id);
-            $member_groups = $adherent->getGroups();
-            foreach ($member_groups as $group) {
-                $gid = is_object($group) ? $group->getId() : (int)$group;
+            // Galette 2.0: `new Adherent($zdb, $id)` throws (services are
+            // injected), which this catch used to swallow: members never saw
+            // group restricted events. Group ids are all that is needed here.
+            foreach (Groups::getMemberGroupIds($this->zdb, (int)$login->id) as $gid) {
                 if (in_array($gid, $this->groups)) {
                     return true;
                 }
@@ -493,9 +494,7 @@ class Event
             // children branch, which left a child record blind to an event opened
             // to its sibling's group.
             foreach (Household::linkedMemberIds($this->zdb, (int)$login->id) as $linked_id) {
-                $linked_adh = new \Galette\Entity\Adherent($this->zdb, $linked_id);
-                foreach ($linked_adh->getGroups() as $group) {
-                    $gid = is_object($group) ? $group->getId() : (int)$group;
+                foreach (Groups::getMemberGroupIds($this->zdb, (int)$linked_id) as $gid) {
                     if (in_array($gid, $this->groups)) {
                         return true;
                     }

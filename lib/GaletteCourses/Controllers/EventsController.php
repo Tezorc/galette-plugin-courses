@@ -29,6 +29,7 @@ use GaletteCourses\Entity\EventType;
 use GaletteCourses\Entity\Session;
 use GaletteCourses\Entity\SessionInstructor;
 use GaletteCourses\Filters\EventsList;
+use GaletteCourses\Filters\SessionsList;
 use GaletteCourses\HistoryLabel;
 use GaletteCourses\MemberPreferences;
 use GaletteCourses\Notification\CourseNotification;
@@ -70,7 +71,7 @@ class EventsController extends AbstractPluginController
         if (isset($this->session->$filter_name)) {
             $filters = $this->session->$filter_name;
         } else {
-            $filters = new EventsList();
+            $filters = new EventsList($this->preferences);
         }
 
         if ($option !== null) {
@@ -121,12 +122,12 @@ class EventsController extends AbstractPluginController
         $filter_name = $this->getFilterName('events');
 
         if (isset($post['clear_filter'])) {
-            $filters = new EventsList();
+            $filters = new EventsList($this->preferences);
         } else {
             if (isset($this->session->$filter_name)) {
                 $filters = $this->session->$filter_name;
             } else {
-                $filters = new EventsList();
+                $filters = new EventsList($this->preferences);
             }
 
             if (isset($post['filter_str'])) {
@@ -199,7 +200,7 @@ class EventsController extends AbstractPluginController
         $event->loadSlots();
         $event->loadGroups();
 
-        $sessions_repo = new SessionsRepository($this->zdb, $this->login);
+        $sessions_repo = new SessionsRepository($this->zdb, $this->login, new SessionsList($this->preferences));
         $sessions = $sessions_repo->getForEvent($id);
 
         $sessions_has_instructor = [];

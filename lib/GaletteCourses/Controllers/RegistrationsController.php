@@ -775,7 +775,7 @@ class RegistrationsController extends AbstractController
 
         // Load upcoming open sessions for the "Browse" tab
         // Always filtered by the member's own groups and their household's, regardless of role (staff/monitor/admin)
-        $browse_filters = new SessionsList();
+        $browse_filters = new SessionsList($this->preferences);
         $browse_filters->date_from = date('Y-m-d');
         $browse_filters->status_filter = 'open';
         $sessions_repo = new Sessions($this->zdb, $this->login, $browse_filters);
@@ -1023,7 +1023,7 @@ class RegistrationsController extends AbstractController
         // Same group scoping as the open list (setPersonalMemberId). Sessions the
         // member (or a child) is registered to are skipped — those already appear
         // in the "My registrations" cancelled section.
-        $browse_cancelled_filters = new SessionsList();
+        $browse_cancelled_filters = new SessionsList($this->preferences);
         $browse_cancelled_filters->date_from = date('Y-m-d');
         $browse_cancelled_filters->status_filter = Session::STATUS_CANCELLED;
         $cancelled_repo = new Sessions($this->zdb, $this->login, $browse_cancelled_filters);
@@ -1123,7 +1123,7 @@ class RegistrationsController extends AbstractController
         if (isset($this->session->$filter_name)) {
             $filters = $this->session->$filter_name;
         } else {
-            $filters = new RegistrationsList();
+            $filters = new RegistrationsList($this->preferences);
         }
 
         if ($option !== null) {
@@ -1265,12 +1265,12 @@ class RegistrationsController extends AbstractController
         $filter_name = $this->getFilterName('registrations');
 
         if (isset($post['clear_filter'])) {
-            $filters = new RegistrationsList();
+            $filters = new RegistrationsList($this->preferences);
         } else {
             if (isset($this->session->$filter_name)) {
                 $filters = $this->session->$filter_name;
             } else {
-                $filters = new RegistrationsList();
+                $filters = new RegistrationsList($this->preferences);
             }
 
             if (isset($post['session_filter'])) {
