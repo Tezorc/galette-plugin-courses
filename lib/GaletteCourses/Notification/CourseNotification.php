@@ -1144,7 +1144,7 @@ class CourseNotification
             $this->tr('Message from %1$s about "%2$s", %3$s.'),
             $senderName,
             $event->getName(),
-            $session->getFormattedDateShort($this->getMailLocale()) . ' ' . $session->getStartTime()
+            $session->getFormattedDateShort($this->getMailLocale()) . ' ' . substr($session->getStartTime(), 0, 5)
         ) . "\n" . ($senderEmail !== ''
             ? sprintf($this->tr('To answer, write to %s.'), $senderEmail)
             : $this->tr('This member has no email address: answer them through the club.'));

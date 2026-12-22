@@ -1990,7 +1990,7 @@ class SessionsController extends AbstractPluginController
                 'recipient_names' => array_values($recipients),
                 'sender_email'    => $sender['email'] ?? '',
                 'subject'         => (string)($kept['subject'] ?? $event->getName() . ', '
-                    . $session->getFormattedDateShort() . ' ' . $session->getStartTime()),
+                    . $session->getFormattedDateShort() . ' ' . substr($session->getStartTime(), 0, 5)),
                 'message'         => (string)($kept['message'] ?? ''),
             ]
         );
