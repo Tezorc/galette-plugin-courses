@@ -25,12 +25,10 @@ namespace GaletteCourses\Controllers;
 
 use Galette\Controllers\AbstractController;
 use Galette\Core\PluginControllerTrait;
-use GaletteCourses\Entity\Event;
+use GaletteCourses\DailyRun;
 use GaletteCourses\Notification\CourseNotification;
-use GaletteCourses\HistoryLabel;
 use GaletteCourses\MemberPreferences;
 use GaletteCourses\PluginPreferences;
-use GaletteCourses\Recurrence\RecurrenceHandler;
 use Slim\Psr7\Request;
 use Slim\Psr7\Response;
 use DI\Attribute\Inject;
@@ -100,8 +98,14 @@ class CronController extends AbstractController
     }
 
     /**
-     * Auto-generate sessions for all validated recurring events.
+     * Auto-generate sessions for all validated recurring events, then send the
+     * digests (see DailyRun).
      * Called via cron: GET /plugins/courses/cron/generate-sessions?token=XXX
+     *
+     * Galette 2.0 runs the same work from its own cron command (task
+     * `courses:daily`): this URL is for instances that do not run it. Do not
+     * use both, the digests would only go out once anyway but sessions would
+     * be generated at two different times.
      */
     public function generateSessions(Request $request, Response $response): Response
     {
@@ -113,95 +117,13 @@ class CronController extends AbstractController
 
         $this->applyAssociationLanguage();
 
-        // Load all validated recurring events
         try {
-            $select = $this->zdb->select(Event::TABLE);
-            $select->where([
-                'status'       => Event::STATUS_VALIDATED,
-                'is_recurring' => 1,
-            ]);
-            $results = $this->zdb->execute($select);
+            $result = (new DailyRun($this->zdb, $this->preferences, $this->history))->run($pluginPrefs);
         } catch (\Throwable $e) {
-            Analog::log('Cron: error loading recurring events: ' . $e->getMessage(), Analog::ERROR);
             $response->getBody()->write('Internal server error');
             return $response->withStatus(500);
         }
-
-        $handler = new RecurrenceHandler($this->zdb, $pluginPrefs);
-        $notification = new CourseNotification(
-            $this->zdb,
-            $this->preferences,
-            $pluginPrefs,
-            new MemberPreferences($this->zdb),
-            $this->history
-        );
-
-        $totalCreated = 0;
-        $report = [];
-
-        foreach ($results as $r) {
-            $event = new Event($this->zdb, $r);
-            $created = $handler->generateSessions($event);
-            $count = count($created);
-
-            if ($count > 0) {
-                $totalCreated += $count;
-                $report[] = $event->getName() . ': ' . $count . ' session(s) created';
-
-                $this->history->add(
-                    _T('[Courses] Cron: sessions generated', 'courses'),
-                    HistoryLabel::join(
-                        HistoryLabel::event($event),
-                        sprintf(_T('%d session(s) created', 'courses'), $count)
-                    )
-                );
-
-                // Notify members if notifications enabled
-                if ($pluginPrefs->isNotificationsEnabled()) {
-                    $notification->notifyNewSessions($event, $created);
-                }
-            }
-        }
-
-        // After generating sessions, immediately sweep the pending-notifications
-        // queue. This way a single daily cron call covers both: new sessions
-        // get enqueued during the run, then the digest goes out in one pass.
-        $digest = $notification->sendDailyDigest();
-
-        // Phase 59: piggy-back the weekly member digest when today matches the
-        // configured day-of-week (ISO 1=Monday … 7=Sunday). Otherwise this is a no-op.
-        $todayDow      = (int)date('N');
-        $weeklyDigest  = ['recipients' => 0, 'sessions' => 0, 'errors' => 0];
-        $weeklyRan     = false;
-        if ($todayDow === $pluginPrefs->getWeeklyDigestDay()) {
-            $weeklyDigest = $notification->sendWeeklyDigestMember();
-            $weeklyRan    = true;
-        }
-
-        $body = '[' . date('Y-m-d H:i:s') . '] Auto-generation complete. '
-            . $totalCreated . ' session(s) created.' . "\n"
-            . implode("\n", $report) . "\n"
-            . sprintf(
-                'Digest: %d email(s) sent, %d session(s) listed, %d error(s).',
-                $digest['recipients'],
-                $digest['sessions'],
-                $digest['errors']
-            ) . "\n"
-            . ($weeklyRan
-                ? sprintf(
-                    'Weekly member digest: %d email(s) sent, %d session(s) listed, %d error(s).',
-                    $weeklyDigest['recipients'],
-                    $weeklyDigest['sessions'],
-                    $weeklyDigest['errors']
-                )
-                : 'Weekly member digest: skipped (not the configured day).');
-
-        Analog::log(
-            'Cron generate-sessions: ' . $totalCreated . ' session(s) created; digest '
-            . $digest['recipients'] . ' email(s); weekly '
-            . ($weeklyRan ? $weeklyDigest['recipients'] . ' email(s)' : 'skipped'),
-            Analog::INFO
-        );
+        $body = DailyRun::summary($result);
 
         $response->getBody()->write($body);
         return $response->withHeader('Content-Type', 'text/plain');

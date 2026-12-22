@@ -70,6 +70,7 @@ class PreferencesController extends AbstractController
             'cron_token'            => $pluginPrefs->getCronToken(),
             'cron_base_url'         => $cronBaseUrl,
             'weekly_digest_day'     => $pluginPrefs->getWeeklyDigestDay(),
+            'daily_hour'            => $pluginPrefs->getDailyHour(),
             'groups'                => Groups::getSimpleList($this->zdb),
             'instructor_groups'     => $pluginPrefs->getInstructorGroupIds(),
             'is_admin'              => $this->login->isAdmin() || $this->login->isSuperAdmin(),
@@ -102,6 +103,13 @@ class PreferencesController extends AbstractController
                 $weeklyDay = 1;
             }
             $pluginPrefs->set(PluginPreferences::WEEKLY_DIGEST_DAY, (string)$weeklyDay);
+
+            // Galette 2.0: hour the courses:daily scheduled task starts from.
+            $dailyHour = (int)($post['daily_hour'] ?? PluginPreferences::DEFAULT_DAILY_HOUR);
+            if ($dailyHour < 0 || $dailyHour > 23) {
+                $dailyHour = PluginPreferences::DEFAULT_DAILY_HOUR;
+            }
+            $pluginPrefs->set(PluginPreferences::DAILY_HOUR, (string)$dailyHour);
         }
 
         // Instructor groups: their members are the rows of the instructor planning.

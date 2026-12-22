@@ -40,6 +40,11 @@ class PluginPreferences
     public const TEST_EMAIL          = 'courses_test_email';
     public const WEEKLY_DIGEST_DAY   = 'courses_weekly_digest_day';
     public const INSTRUCTOR_GROUPS   = 'courses_instructor_groups';
+    public const DAILY_HOUR          = 'courses_daily_hour';
+    public const LAST_DAILY_RUN      = 'courses_last_daily_run';
+
+    /** Hour the daily work starts from, when none is set (the cron URL used to be called at 03:15). */
+    public const DEFAULT_DAILY_HOUR  = 6;
 
     /** @var array<string, string> */
     private array $prefs = [];
@@ -191,6 +196,29 @@ class PluginPreferences
         $raw = $this->get(self::WEEKLY_DIGEST_DAY, '1');
         $n   = (int)$raw;
         return ($n >= 1 && $n <= 7) ? $n : 1;
+    }
+
+    /**
+     * Hour of the day (0..23) from which the `courses:daily` task of the
+     * Galette cron command works: no email is sent before it.
+     */
+    public function getDailyHour(): int
+    {
+        $raw = $this->get(self::DAILY_HOUR, (string)self::DEFAULT_DAILY_HOUR);
+        return ctype_digit($raw) && (int)$raw <= 23 ? (int)$raw : self::DEFAULT_DAILY_HOUR;
+    }
+
+    /**
+     * Day (Y-m-d) of the last run of the `courses:daily` task, '' if none.
+     */
+    public function getLastDailyRun(): string
+    {
+        return $this->get(self::LAST_DAILY_RUN, '');
+    }
+
+    public function setLastDailyRun(string $day): bool
+    {
+        return $this->set(self::LAST_DAILY_RUN, $day);
     }
 
     /**

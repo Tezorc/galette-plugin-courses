@@ -25,7 +25,12 @@ propre) et les depots `Events` / `Sessions` exigent leurs filtres ; plus de
 un `MembersList` avec `selected` sous la cle `members_sendmail_filter` du coeur,
 comme la liste des membres ; groupes d'un membre par
 `Groups::getMemberGroupIds()` ; preferences et modeles de courriels dans le
-menu **Configuration** (`$menus['configuration']`). La ligne 1.4 n'aura pas de
+menu **Configuration** (`$menus['configuration']`) ; « Contacter le moniteur »
+par un formulaire du plugin (la page mailing du coeur exige `mailing:send`) ;
+travail quotidien (`DailyRun`) aussi en tache planifiee `courses:daily` de
+`bin/console cron`. L'image nightly ne copie que `galette/` du tarball, pas
+`bin/` : `bin/console` y a ete pose a la main dans `/var/www/html/bin` (perdu
+a la reconstruction). La ligne 1.4 n'aura pas de
 version publiee : le coeur l'a renumerotee 2.0.0, `dev-galette-1.4` est gelee.
 
 `dev-galette-1.4` = `dev-galette-1.3` + adaptation 1.4 (voir
@@ -286,6 +291,8 @@ galette-plugin-courses/
     PluginPreferences.php          # Preferences globales du plugin
     MemberPreferences.php          # Preferences par membre (notifications, iCal, token desinscription)
     HistoryLabel.php               # Libelles traduits des descriptions du journal Galette
+    DailyRun.php                   # Travail quotidien : seances recurrentes + digest moniteur + digest hebdo (URL cron et tache courses:daily)
+    ScheduledTasks/DailyTask.php   # Tache `courses:daily` de `bin/console cron` (Galette 2.0), une fois par jour a partir de courses_daily_hour
     MemberInfo.php                 # Nom court, pseudo et email d'un membre en une requete (remplace `new Adherent($zdb, $id)`, interdit en Galette 1.4)
     Entity/
       EventType.php                # Type d'evenement
@@ -323,7 +330,7 @@ galette-plugin-courses/
       MemberPreferencesController.php  # Preferences membre (notifications, iCal)
       InstructorAvailabilityController.php # Ajout / suppression des periodes de disponibilite d'un moniteur
       InstructorSolicitationController.php # Solliciter un moniteur pour une seance, accepter / decliner (canSolicit)
-      CronController.php           # Endpoints cron : generateSessions (sessions recurrentes + sweep digest moniteur + digest membre hebdo si jour J) + sendDigest (sweep moniteur seul) + sendWeeklyDigest (sweep membre seul)
+      CronController.php           # Endpoints cron (generateSessions delegue a DailyRun) : generateSessions (sessions recurrentes + sweep digest moniteur + digest membre hebdo si jour J) + sendDigest (sweep moniteur seul) + sendWeeklyDigest (sweep membre seul)
       UnsubscribeController.php    # Desinscription en un clic (public, sans auth, via token)
   webroot/galette_courses.css      # Feuille de style du plugin (servie via `plugin_res`, cache-buster `?v=` dans headers.html.twig)
   templates/default/
@@ -334,6 +341,7 @@ galette-plugin-courses/
       event_form.html.twig
       event_show.html.twig
       sessions_list.html.twig
+      contact_instructors.html.twig
       session_show.html.twig
       session_edit.html.twig
       my_registrations.html.twig

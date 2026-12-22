@@ -80,6 +80,20 @@
                 {{ _T('Day of the week when the consolidated email is sent to members (new sessions and instructor assignments). One mail per parent covering themselves and their children; children with their own distinct email also receive a copy.', 'courses') }}
             </p>
         </div>
+        <div class="field" style="margin-top:1em">
+            <label for="daily_hour">
+                <i class="clock icon" aria-hidden="true"></i>
+                {{ _T('Daily work from', 'courses') }}
+            </label>
+            <select name="daily_hour" id="daily_hour" class="ui dropdown" style="width:auto">
+                {% for hour in 0..23 %}
+                <option value="{{ hour }}"{% if hour == daily_hour %} selected{% endif %}>{{ '%02d:00'|format(hour) }}</option>
+                {% endfor %}
+            </select>
+            <p class="ui small grey text courses-help-text">
+                {{ _T('Galette cron command only: the sessions of recurring events are generated and the digests sent once a day, not before this time.', 'courses') }}
+            </p>
+        </div>
     </div>
     {% endif %}
 
@@ -180,7 +194,11 @@
         {{ _T('Automatic session generation', 'courses') }}
     </h3>
     <p class="ui small text">
-        {{ _T('Schedule this URL with a cron job to automatically generate sessions for all validated recurring events.', 'courses') }}
+        {{ _T('Galette runs this work from its cron command, with its other scheduled tasks: nothing to set up for the plugin once the instance cron job is in place:', 'courses') }}
+        <code>*/5 * * * * php /path/to/galette/bin/console cron</code>
+    </p>
+    <p class="ui small text">
+        {{ _T('Without that cron job, schedule this URL instead (never both):', 'courses') }}
     </p>
 
     {# `url_for()` ne rend qu'un chemin. Colle tel quel dans un crontab, il

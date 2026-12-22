@@ -2590,3 +2590,54 @@ msgstr "Cours"
 
 msgid "Courses email templates"
 msgstr "Modèles de courriels des cours"
+
+msgid "To"
+msgstr "Destinataires"
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "The subject is required, %d characters at most."
+msgstr "L'objet est obligatoire, %d caractères au plus."
+
+msgid "The message is required, %d characters at most."
+msgstr "Le message est obligatoire, %d caractères au plus."
+
+msgid "Your message could not be sent. Please try again later."
+msgstr "Votre message n'a pas pu être envoyé. Réessayez plus tard."
+
+msgid "Your message has been sent."
+msgstr "Votre message a été envoyé."
+
+msgid "Message from %1$s about \"%2$s\", %3$s."
+msgstr "Message de %1$s au sujet de « %2$s », %3$s."
+
+msgid "To answer, write to %s."
+msgstr "Pour lui répondre, écrire à %s."
+
+msgid "This member has no email address: answer them through the club."
+msgstr "Cet adhérent n'a pas d'adresse email : lui répondre par l'intermédiaire du club."
+
+msgid "[Courses] Message to instructors"
+msgstr "[Cours] Message aux moniteurs"
+
+msgid "Your name and your email address (%s) are added to the message, so you can be answered."
+msgstr "Votre nom et votre adresse email (%s) sont ajoutés au message, pour qu'on puisse vous répondre."
+
+msgid "Your name is added to the message. You have no email address: you will be answered through the club."
+msgstr "Votre nom est ajouté au message. Vous n'avez pas d'adresse email : la réponse passera par le club."
+
+msgid "Daily work from"
+msgstr "Travail quotidien à partir de"
+
+msgid "Galette cron command only: the sessions of recurring events are generated and the digests sent once a day, not before this time."
+msgstr "Commande cron de Galette uniquement : les séances des événements récurrents sont générées et les récapitulatifs envoyés une fois par jour, pas avant cette heure."
+
+msgid "Galette runs this work from its cron command, with its other scheduled tasks: nothing to set up for the plugin once the instance cron job is in place:"
+msgstr "Galette fait ce travail depuis sa commande cron, avec ses autres tâches planifiées : rien à régler pour le plugin une fois la tâche cron de l'instance en place :"
+
+msgid "Without that cron job, schedule this URL instead (never both):"
+msgstr "Sans cette tâche cron, planifier plutôt cette URL (jamais les deux) :"

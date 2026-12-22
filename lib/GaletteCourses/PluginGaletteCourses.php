@@ -32,6 +32,7 @@ use Galette\Core\Translator;
 use Galette\Core\Plugins\MenuProviderInterface;
 use Galette\Core\Plugins\DashboardProviderInterface;
 use Galette\Core\Plugins\MemberActionProviderInterface;
+use Galette\Core\Plugins\ScheduledTasksProviderInterface;
 use Galette\Entity\Adherent;
 use GaletteCourses\Controllers\InstructorAvailabilityController;
 use GaletteCourses\Entity\InstructorSolicitation;
@@ -45,7 +46,8 @@ use GaletteCourses\Notification\CourseNotification;
 class PluginGaletteCourses extends GalettePlugin implements
     MenuProviderInterface,
     DashboardProviderInterface,
-    MemberActionProviderInterface
+    MemberActionProviderInterface,
+    ScheduledTasksProviderInterface
 {
     /**
      * Galette 1.4 no longer sets the $login and $zdb globals: the plugin class
@@ -71,6 +73,15 @@ class PluginGaletteCourses extends GalettePlugin implements
         CourseNotification::useTranslator($translator);
         CourseNotification::useFactory($factory);
         Session::useI18n($i18n);
+    }
+
+    /**
+     * Galette 2.0: the daily work (recurring sessions, digests) runs from the
+     * single cron job of the instance, `bin/console cron`.
+     */
+    public function getScheduledTasks(): array
+    {
+        return [ScheduledTasks\DailyTask::class];
     }
 
     public function getMenus(): array
