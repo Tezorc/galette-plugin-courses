@@ -121,6 +121,7 @@ return new PluginDefinition(
         'coursesSessionExportRegistrations' => 'groupmanager',
         'coursesMailSession'                => 'groupmanager',
         'coursesMailInstructors'            => 'member',
+        'coursesDoMailInstructors'          => 'member',
         // 'member' volontairement : un moniteur n'est ni staff ni groupmanager.
         // Le vrai gate est denyUnlessStaffOrInstructor() dans StatsController.
         'coursesStats'                  => 'member',

@@ -1954,15 +1954,110 @@ class SessionsController extends AbstractPluginController
      * Prepare Galette mailing with registered + waitlist members, then redirect to mailing page.
      */
     /**
-     * Phase 76: a registered (or waitlisted) member contacts the instructors of
-     * a session -- or the organizer when the event opted out of instructors via
-     * Phase 75. Recipients are pre-loaded into the session and the user is
-     * redirected to Galette's standard mailing UI (subject/body compose).
+     * Phase 76: a registered (or waitlisted) member writes to the instructors
+     * of a session -- or to the organizer when the event opted out of
+     * instructors (Phase 75).
+     *
+     * Galette 2.0: the plugin sends the message itself. It used to hand the
+     * recipients over to the core mailing page, which needs `mailing:send`
+     * (group managers and above in 1.3 already): the very members this button
+     * is shown to were turned away. Recipients' addresses are never shown; the
+     * sender's is written in the message so the instructor can answer.
      *
      * ACL: the member must be on the session themselves OR share a household
      * with a registered/waitlisted member. Admin/staff/group managers bypass.
      */
     public function mailInstructors(Request $request, Response $response, int $id): Response
+    {
+        $contact = $this->resolveInstructorContact($response, $id);
+        if ($contact instanceof Response) {
+            return $contact;
+        }
+        [$session, $event, $recipients] = $contact;
+
+        $kept   = $this->pullFormValues('courses_contact_' . $id) ?? [];
+        $sender = MemberInfo::get($this->zdb, (int)$this->login->id);
+
+        $this->view->render(
+            $response,
+            $this->getTemplate('pages/contact_instructors'),
+            [
+                'page_title'      => $event->isInstructorNotNeeded()
+                    ? _T('Contact organizer', 'courses')
+                    : _T('Contact instructor', 'courses'),
+                'session'         => $session,
+                'event'           => $event,
+                'recipient_names' => array_values($recipients),
+                'sender_email'    => $sender['email'] ?? '',
+                'subject'         => (string)($kept['subject'] ?? $event->getName() . ', '
+                    . $session->getFormattedDateShort() . ' ' . $session->getStartTime()),
+                'message'         => (string)($kept['message'] ?? ''),
+            ]
+        );
+        return $response;
+    }
+
+    public function doMailInstructors(Request $request, Response $response, int $id): Response
+    {
+        $contact = $this->resolveInstructorContact($response, $id);
+        if ($contact instanceof Response) {
+            return $contact;
+        }
+        [$session, $event, $recipients] = $contact;
+
+        $post    = (array)$request->getParsedBody();
+        $subject = trim((string)($post['subject'] ?? ''));
+        $message = trim((string)($post['message'] ?? ''));
+
+        $errors = [];
+        if ($subject === '' || mb_strlen($subject) > self::CONTACT_SUBJECT_MAX) {
+            $errors[] = sprintf(_T('The subject is required, %d characters at most.', 'courses'), self::CONTACT_SUBJECT_MAX);
+        }
+        if ($message === '' || mb_strlen($message) > self::CONTACT_MESSAGE_MAX) {
+            $errors[] = sprintf(_T('The message is required, %d characters at most.', 'courses'), self::CONTACT_MESSAGE_MAX);
+        }
+        if ($errors !== []) {
+            $this->keepFormValues('courses_contact_' . $id, ['subject' => $subject, 'message' => $message]);
+            foreach ($errors as $error) {
+                $this->flash->addMessage('error_detected', $error);
+            }
+            return $response->withStatus(302)
+                ->withHeader('Location', $this->routeparser->urlFor('coursesMailInstructors', ['id' => (string)$id]));
+        }
+
+        $notification = new CourseNotification($this->zdb, $this->preferences, new PluginPreferences($this->zdb), new MemberPreferences($this->zdb), $this->history);
+        $sent = $notification->sendInstructorContact(
+            $session,
+            $event,
+            array_keys($recipients),
+            (int)$this->login->id,
+            $subject,
+            $message
+        );
+
+        if ($sent === 0) {
+            $this->keepFormValues('courses_contact_' . $id, ['subject' => $subject, 'message' => $message]);
+            $this->flash->addMessage('error_detected', _T('Your message could not be sent. Please try again later.', 'courses'));
+            return $response->withStatus(302)
+                ->withHeader('Location', $this->routeparser->urlFor('coursesMailInstructors', ['id' => (string)$id]));
+        }
+
+        $this->flash->addMessage('success_detected', _T('Your message has been sent.', 'courses'));
+        return $response->withStatus(302)
+            ->withHeader('Location', $this->routeparser->urlFor('coursesSessionShow', ['id' => (string)$id]));
+    }
+
+    private const CONTACT_SUBJECT_MAX = 150;
+    private const CONTACT_MESSAGE_MAX = 5000;
+
+    /**
+     * Access check and recipients of the "contact the instructors" form.
+     *
+     * @return array{0: Session, 1: Event, 2: array<int, string>}|Response
+     *         session, event and [member id => short name] of the recipients
+     *         that have an email, or the redirection when access is refused
+     */
+    private function resolveInstructorContact(Response $response, int $id): array|Response
     {
         $session = new Session($this->zdb, $id);
         if ($session->getId() === null) {
@@ -2049,7 +2144,7 @@ class SessionsController extends AbstractPluginController
         $recipients = [];
         foreach (MemberInfo::getMany($this->zdb, $recipientIds) as $rid => $info) {
             if ($info['email'] !== '') {
-                $recipients[] = $rid;
+                $recipients[$rid] = $info['sname'];
             }
         }
 
@@ -2061,7 +2156,7 @@ class SessionsController extends AbstractPluginController
             return $response->withStatus(302)->withHeader('Location', $redirectTo);
         }
 
-        return $this->redirectToMailing($response, $recipients, $redirectTo);
+        return [$session, $event, $recipients];
     }
 
     /**

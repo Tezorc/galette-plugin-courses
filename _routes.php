@@ -355,10 +355,16 @@ $app->get(
 
 // Phase 76: a registered (or waitlisted) member contacts the session's
 // instructors -- or the organizer when the event opted out of instructors.
+// Form, then sending by the plugin (the core mailing page needs mailing:send).
 $app->get(
     '/session/{id:[0-9]+}/mail-instructors',
     [SessionsController::class, 'mailInstructors']
 )->setName('coursesMailInstructors')->add(Authenticate::class);
+
+$app->post(
+    '/session/{id:[0-9]+}/mail-instructors',
+    [SessionsController::class, 'doMailInstructors']
+)->setName('coursesDoMailInstructors')->add(Authenticate::class);
 
 $app->get(
     '/my-registrations/ical',

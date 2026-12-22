@@ -1,0 +1,65 @@
+{#
+ # Copyright © 2026-2026 The Galette Team && The CCAG42 Team
+ #
+ # This file is part of Galette Courses plugin (https://github.com/Tezorc/galette-plugin-courses).
+ #
+ # Galette Courses Plugin is free software: you can redistribute it and/or modify
+ # it under the terms of the GNU General Public License as published by
+ # the Free Software Foundation, either version 3 of the License, or
+ # (at your option) any later version.
+ #
+ # Galette Courses Plugin is distributed in the hope that it will be useful,
+ # but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ #  GNU General Public License for more details.
+ #
+ # You should have received a copy of the GNU General Public License
+ # along with Galette Courses Plugin. If not, see <http://www.gnu.org/licenses/>.
+ #}
+
+{% extends "page.html.twig" %}
+
+{% block content %}
+<form action="{{ url_for('coursesDoMailInstructors', {'id': session.getId()}) }}" method="post" class="ui form">
+    <div class="ui segment">
+        <h3 class="ui header">
+            <i class="envelope icon" aria-hidden="true"></i>
+            <div class="content">
+                {{ event.getName() }}
+                <div class="sub header">{{ session.getFormattedDateLong() }}, {{ session.getStartTime() }} - {{ session.getEndTime() }}</div>
+            </div>
+        </h3>
+
+        <div class="field">
+            <label>{{ _T('To', 'courses') }}</label>
+            <p>{{ recipient_names|join(', ') }}</p>
+        </div>
+
+        <div class="required field">
+            <label for="contact_subject">{{ _T('Subject', 'courses') }}</label>
+            <input type="text" name="subject" id="contact_subject" value="{{ subject }}" maxlength="150" required/>
+        </div>
+
+        <div class="required field">
+            <label for="contact_message">{{ _T('Message', 'courses') }}</label>
+            <textarea name="message" id="contact_message" rows="8" maxlength="5000" required>{{ message }}</textarea>
+        </div>
+
+        <div class="ui info message">
+            {% if sender_email %}
+                {{ _T('Your name and your email address (%s) are added to the message, so you can be answered.', 'courses')|format(sender_email) }}
+            {% else %}
+                {{ _T('Your name is added to the message. You have no email address: you will be answered through the club.', 'courses') }}
+            {% endif %}
+        </div>
+    </div>
+    <div class="ui basic center aligned segment">
+        <a href="{{ url_for('coursesSessionShow', {'id': session.getId()}) }}" class="ui small button">
+            {{ _T('Cancel', 'courses') }}
+        </a>
+        <button type="submit" class="ui small primary button">
+            <i class="paper plane icon" aria-hidden="true"></i> {{ _T('Send', 'courses') }}
+        </button>
+    </div>
+</form>
+{% endblock %}

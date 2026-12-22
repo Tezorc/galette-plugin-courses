@@ -328,7 +328,7 @@
                         </form>
                     {% endif %}
 
-                    {# Phase 76: registered/waitlisted member contacts the instructors via Galette mailing #}
+                    {# Phase 76: registered/waitlisted member contacts the instructors (plugin form, see SessionsController::mailInstructors) #}
                     {% if login.isLogged() and not login.isSuperAdmin() and (is_registered or is_on_waitlist or children_registered|length > 0) and instructors|length > 0 %}
                         <div class="ui divider"></div>
                         <a href="{{ url_for("coursesMailInstructors", {"id": session.getId()}) }}" class="ui small labeled icon teal button">
