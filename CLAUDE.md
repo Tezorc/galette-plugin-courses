@@ -314,6 +314,7 @@ galette-plugin-courses/
       event_form.html.twig
       event_show.html.twig
       sessions_list.html.twig
+      contact_instructors.html.twig  # Formulaire « Contacter le moniteur » (0.8.1 ; la page mailing du coeur est groupmanager)
       session_show.html.twig
       session_edit.html.twig
       my_registrations.html.twig

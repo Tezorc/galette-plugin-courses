@@ -1954,15 +1954,133 @@ class SessionsController extends AbstractPluginController
      * Prepare Galette mailing with registered + waitlist members, then redirect to mailing page.
      */
     /**
-     * Phase 76: a registered (or waitlisted) member contacts the instructors of
-     * a session -- or the organizer when the event opted out of instructors via
-     * Phase 75. Recipients are pre-loaded into the session and the user is
-     * redirected to Galette's standard mailing UI (subject/body compose).
+     * Phase 76: a registered (or waitlisted) member writes to the instructors
+     * of a session -- or to the organizer when the event opted out of
+     * instructors (Phase 75).
+     *
+     * The plugin sends the message itself. It used to hand the recipients
+     * over to the core mailing page, whose route is `groupmanager` in Galette
+     * 1.3 (core_acls.php): the very members this button is shown to were
+     * turned away. Recipients' addresses are never shown; the sender's is
+     * written in the message so the instructor can answer.
      *
      * ACL: the member must be on the session themselves OR share a household
      * with a registered/waitlisted member. Admin/staff/group managers bypass.
      */
     public function mailInstructors(Request $request, Response $response, int $id): Response
+    {
+        $contact = $this->resolveInstructorContact($response, $id);
+        if ($contact instanceof Response) {
+            return $contact;
+        }
+        [$session, $event, $recipients] = $contact;
+
+        // Values of a refused submission, shown again once.
+        $key  = 'courses_contact_' . $id;
+        $kept = is_array($this->session->$key ?? null) ? $this->session->$key : [];
+        $this->session->$key = null;
+
+        $this->view->render(
+            $response,
+            $this->getTemplate('pages/contact_instructors'),
+            [
+                'page_title'      => $event->isInstructorNotNeeded()
+                    ? _T('Contact organizer', 'courses')
+                    : _T('Contact instructor', 'courses'),
+                'session'         => $session,
+                'event'           => $event,
+                'recipient_names' => array_column($recipients, 'name'),
+                'sender_email'    => $this->senderIdentity()['email'],
+                'subject'         => (string)($kept['subject'] ?? $event->getName() . ', '
+                    . $session->getFormattedDateShort() . ' ' . substr($session->getStartTime(), 0, 5)),
+                'message'         => (string)($kept['message'] ?? ''),
+            ]
+        );
+        return $response;
+    }
+
+    public function doMailInstructors(Request $request, Response $response, int $id): Response
+    {
+        $contact = $this->resolveInstructorContact($response, $id);
+        if ($contact instanceof Response) {
+            return $contact;
+        }
+        [$session, $event, $recipients] = $contact;
+
+        $post    = (array)$request->getParsedBody();
+        $subject = trim((string)($post['subject'] ?? ''));
+        $message = trim((string)($post['message'] ?? ''));
+        $formUrl = $this->routeparser->urlFor('coursesMailInstructors', ['id' => (string)$id]);
+        $key     = 'courses_contact_' . $id;
+
+        $errors = [];
+        if ($subject === '' || mb_strlen($subject) > self::CONTACT_SUBJECT_MAX) {
+            $errors[] = sprintf(_T('The subject is required, %d characters at most.', 'courses'), self::CONTACT_SUBJECT_MAX);
+        }
+        if ($message === '' || mb_strlen($message) > self::CONTACT_MESSAGE_MAX) {
+            $errors[] = sprintf(_T('The message is required, %d characters at most.', 'courses'), self::CONTACT_MESSAGE_MAX);
+        }
+        if ($errors !== []) {
+            $this->session->$key = ['subject' => $subject, 'message' => $message];
+            foreach ($errors as $error) {
+                $this->flash->addMessage('error_detected', $error);
+            }
+            return $response->withStatus(302)->withHeader('Location', $formUrl);
+        }
+
+        $sender = $this->senderIdentity();
+        $notification = new CourseNotification($this->zdb, $this->preferences, new PluginPreferences($this->zdb), new MemberPreferences($this->zdb), $this->history);
+        $sent = $notification->sendInstructorContact(
+            $session,
+            $event,
+            $recipients,
+            $sender['name'],
+            $sender['email'],
+            $subject,
+            $message
+        );
+
+        if ($sent === 0) {
+            $this->session->$key = ['subject' => $subject, 'message' => $message];
+            $this->flash->addMessage('error_detected', _T('Your message could not be sent. Please try again later.', 'courses'));
+            return $response->withStatus(302)->withHeader('Location', $formUrl);
+        }
+
+        $this->flash->addMessage('success_detected', _T('Your message has been sent.', 'courses'));
+        return $response->withStatus(302)
+            ->withHeader('Location', $this->routeparser->urlFor('coursesSessionShow', ['id' => (string)$id]));
+    }
+
+    private const CONTACT_SUBJECT_MAX = 150;
+    private const CONTACT_MESSAGE_MAX = 5000;
+
+    /**
+     * Short name and email of the logged in member ('' when unknown).
+     *
+     * @return array{name: string, email: string}
+     */
+    private function senderIdentity(): array
+    {
+        $memberId = (int)$this->login->id;
+        if ($memberId <= 0) {
+            return ['name' => '', 'email' => ''];
+        }
+        try {
+            $adh = new \Galette\Entity\Adherent($this->zdb, $memberId);
+            return ['name' => (string)$adh->sname, 'email' => (string)$adh->email];
+        } catch (\Throwable $e) {
+            return ['name' => '', 'email' => ''];
+        }
+    }
+
+    /**
+     * Access check and recipients of the "contact the instructors" form.
+     *
+     * @return array{0: Session, 1: Event, 2: array<int, array{name: string, email: string}>}|Response
+     *         session, event and [member id => name, email] of the recipients
+     *         that have an email, or the redirection when access is refused
+     */
+    private function resolveInstructorContact(Response $response, int $id): array|Response
     {
         $session = new Session($this->zdb, $id);
         if ($session->getId() === null) {
@@ -2050,7 +2168,7 @@ class SessionsController extends AbstractPluginController
         foreach (array_unique($recipientIds) as $rid) {
             $adh = new \Galette\Entity\Adherent($this->zdb, $rid);
             if (!empty($adh->email)) {
-                $recipients[$rid] = $adh;
+                $recipients[$rid] = ['name' => (string)$adh->sname, 'email' => (string)$adh->email];
             }
         }
 
@@ -2062,10 +2180,7 @@ class SessionsController extends AbstractPluginController
             return $response->withStatus(302)->withHeader('Location', $redirectTo);
         }
 
-        $this->session->mailing = new \Galette\Core\Mailing($this->preferences, $recipients);
-
-        return $response->withStatus(302)
-            ->withHeader('Location', $this->routeparser->urlFor('mailing'));
+        return [$session, $event, $recipients];
     }
 
     public function mailSession(Request $request, Response $response, int $id): Response

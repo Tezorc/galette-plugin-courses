@@ -2584,3 +2584,42 @@ msgstr "%d max. par inscription"
 
 msgid "Only %1$d spot(s) left for %2$d person(s). Member added to the waitlist (position %3$d)."
 msgstr "Il ne reste que %1$d place(s) pour %2$d personne(s). Membre ajouté à la liste d'attente (position %3$d)."
+
+msgid "To"
+msgstr "Destinataires"
+
+msgid "Message"
+msgstr "Message"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "The subject is required, %d characters at most."
+msgstr "L'objet est obligatoire, %d caractères au plus."
+
+msgid "The message is required, %d characters at most."
+msgstr "Le message est obligatoire, %d caractères au plus."
+
+msgid "Your message could not be sent. Please try again later."
+msgstr "Votre message n'a pas pu être envoyé. Réessayez plus tard."
+
+msgid "Your message has been sent."
+msgstr "Votre message a été envoyé."
+
+msgid "Message from %1$s about \"%2$s\", %3$s."
+msgstr "Message de %1$s au sujet de « %2$s », %3$s."
+
+msgid "To answer, write to %s."
+msgstr "Pour lui répondre, écrire à %s."
+
+msgid "This member has no email address: answer them through the club."
+msgstr "Cet adhérent n'a pas d'adresse email : lui répondre par l'intermédiaire du club."
+
+msgid "[Courses] Message to instructors"
+msgstr "[Cours] Message aux moniteurs"
+
+msgid "Your name and your email address (%s) are added to the message, so you can be answered."
+msgstr "Votre nom et votre adresse email (%s) sont ajoutés au message, pour qu'on puisse vous répondre."
+
+msgid "Your name is added to the message. You have no email address: you will be answered through the club."
+msgstr "Votre nom est ajouté au message. Vous n'avez pas d'adresse email : la réponse passera par le club."

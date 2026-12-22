@@ -30,10 +30,10 @@ $this->register(
     name: 'Galette Courses',
     desc: 'Courses and events management',
     author: 'ccag42 Team',
-    version: '0.8.0',
+    version: '0.8.1',
     compver: '1.3.0',
     route: 'courses',
-    date: '2026-12-13',
+    date: '2026-12-23',
     dbver: 0.8,
     acls: [
         // Event authorship: routes are 'member' but each handler enforces
@@ -117,6 +117,7 @@ $this->register(
         'coursesSessionExportRegistrations' => 'groupmanager',
         'coursesMailSession'                => 'groupmanager',
         'coursesMailInstructors'            => 'member',
+        'coursesDoMailInstructors'          => 'member',
         // 'member' volontairement : un moniteur n'est ni staff ni groupmanager.
         // Le vrai gate est denyUnlessStaffOrInstructor() dans StatsController.
         'coursesStats'                  => 'member',

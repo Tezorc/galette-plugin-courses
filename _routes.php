@@ -360,6 +360,11 @@ $app->get(
     [SessionsController::class, 'mailInstructors']
 )->setName('coursesMailInstructors')->add(Authenticate::class);
 
+$app->post(
+    '/session/{id:[0-9]+}/mail-instructors',
+    [SessionsController::class, 'doMailInstructors']
+)->setName('coursesDoMailInstructors')->add(Authenticate::class);
+
 $app->get(
     '/my-registrations/ical',
     [ICalController::class, 'myRegistrationsIcal']

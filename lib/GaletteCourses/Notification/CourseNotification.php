@@ -1074,6 +1074,80 @@ class CourseNotification
     }
 
     /**
+     * A member writes to the instructors (or the organizer) of a session.
+     *
+     * A personal message, not a notification: no unsubscribe footer, and it
+     * reaches recipients who turned automatic notifications off. The plugin
+     * wide switch and the test address still apply. GaletteMail takes its
+     * Reply-To from the preferences only, so the sender's address is written
+     * in the message.
+     *
+     * @param array<int, array{name: string, email: string}> $recipients
+     * @return int Number of recipients the message was sent to
+     */
+    public function sendInstructorContact(
+        Session $session,
+        Event $event,
+        array $recipients,
+        string $senderName,
+        string $senderEmail,
+        string $subject,
+        string $message
+    ): int {
+        if ($this->pluginPreferences !== null && !$this->pluginPreferences->isNotificationsEnabled()) {
+            Analog::log('Message to instructors not sent (notifications disabled): ' . $subject, Analog::INFO);
+            return 0;
+        }
+
+        if ($senderName === '') {
+            $senderName = $this->tr('Unknown member');
+        }
+        $body = $message . "\n\n-- \n" . sprintf(
+            $this->tr('Message from %1$s about "%2$s", %3$s.'),
+            $senderName,
+            $event->getName(),
+            $session->getFormattedDateShort($this->getMailLocale()) . ' ' . substr($session->getStartTime(), 0, 5)
+        ) . "\n" . ($senderEmail !== ''
+            ? sprintf($this->tr('To answer, write to %s.'), $senderEmail)
+            : $this->tr('This member has no email address: answer them through the club.'));
+
+        $testEmail = $this->pluginPreferences !== null ? $this->pluginPreferences->getTestEmail() : '';
+
+        $sent = [];
+        foreach ($recipients as $info) {
+            if ($info['email'] === '') {
+                continue;
+            }
+            $to   = [$info['email'] => $info['name']];
+            $subj = $subject;
+            if ($testEmail !== '') {
+                $subj = '[TEST → ' . $info['email'] . '] ' . $subject;
+                $to   = [$testEmail => 'Test'];
+            }
+            try {
+                $mail = new GaletteMail($this->preferences);
+                $mail->setSubject($subj);
+                $mail->setRecipients($to);
+                $mail->setMessage($body);
+                if ($mail->send() === GaletteMail::MAIL_SENT) {
+                    $sent[] = $info['email'];
+                } else {
+                    Analog::log('Failed to send message to instructor ' . $info['email'], Analog::WARNING);
+                }
+            } catch (Throwable $e) {
+                Analog::log('Error sending message to instructor ' . $info['email'] . ': ' . $e->getMessage(), Analog::ERROR);
+            }
+        }
+
+        $this->logHistory(
+            $this->tr('[Courses] Message to instructors'),
+            sprintf('%s: %s → %s', $senderName, $subject, $sent !== [] ? implode(', ', $sent) : '-')
+        );
+
+        return count($sent);
+    }
+
+    /**
      * Tell whoever made the request that the instructor accepted or declined.
      */
     public function notifySolicitationAnswer(

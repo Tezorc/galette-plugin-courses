@@ -551,6 +551,8 @@ En haut de cette section, deux boutons sont disponibles pour le staff et les adm
 - **"Envoyer un courriel"** : pre-selectionne les membres inscrits (hors annules) ET les personnes en liste d'attente comme destinataires dans l'interface de mailing Galette, puis redirige vers la page de composition du courriel. Les responsables de groupe y ont egalement acces.
 - **"Exporter"** : exporte la liste en CSV (staff uniquement, voir section 9)
 
+**Contacter le moniteur / l'organisateur** : un membre inscrit ou en liste d'attente (lui-meme ou un membre de son foyer) voit sur la fiche de la seance un bouton **"Contacter le moniteur"**, ou **"Contacter l'organisateur"** quand l'evenement n'a pas besoin de moniteur. Il ouvre un formulaire : destinataires (noms seulement, jamais leurs adresses), objet pre-rempli avec l'evenement et la date, message (5 000 caracteres au plus). Le plugin envoie un courriel a chaque moniteur de la seance (ou a l'organisateur), en ajoutant en pied le nom du membre et son adresse email pour qu'on puisse lui repondre ; le formulaire le dit avant l'envoi. C'est un message personnel : il part meme vers un moniteur qui a coupe les notifications automatiques, et sans lien de desinscription ; en revanche l'interrupteur general des notifications et l'adresse de test des preferences s'appliquent. L'envoi est trace dans l'historique (`[Cours] Message aux moniteurs`). Depuis la 0.8.1 ; avant, le bouton menait a la page mailing de Galette, reservee aux responsables de groupe, et refusait donc l'acces au membre simple.
+
 ### 13. Gestion des moniteurs
 
 Un moniteur est un responsable de groupe qui encadre une seance. **L'inscription est bloquee tant qu'aucun moniteur n'est assigne**, sauf si l'evenement a coche **"Autoriser les inscriptions aux seances sans moniteur affecte"** (Phase 40) — dans ce cas, les inscriptions sont ouvertes des la creation de la seance et un email de notification (`REF_SESSION_OPEN`) est envoye aux membres eligibles.
@@ -1328,6 +1330,8 @@ Toutes les routes sont prefixees par `/plugins/courses/`.
 | GET | `/session/{id}/ical` | Export iCal d'une seance |
 | GET | `/session/{id}/export-registrations` | Export CSV inscrits + liste d'attente (staff) |
 | GET | `/session/{id}/mail` | Pre-selectionner les inscrits dans le mailing Galette (staff / responsable) |
+| GET | `/session/{id}/mail-instructors` | Formulaire "Contacter le moniteur / l'organisateur" (inscrit ou liste d'attente, foyer compris) |
+| POST | `/session/{id}/mail-instructors` | Envoi du message aux moniteurs / a l'organisateur |
 | GET | `/my-registrations` | Mes inscriptions |
 | GET | `/my-registrations/ical` | Export iCal de toutes mes inscriptions |
 | GET | `/my-instructor-sessions` | Mes seances comme moniteur (visible si moniteur d'au moins une seance) |
