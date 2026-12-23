@@ -6,15 +6,15 @@ Plugin Galette pour la gestion de cours, entrainements et evenements sportifs av
 
 ## Branches et deploiement
 
-Deux lignes de code coexistent, chacune liee a une version du coeur Galette. Ne
+Plusieurs lignes de code coexistent, chacune liee a une version du coeur Galette. Ne
 jamais deployer l'une sur la cible de l'autre : les incompatibilites sont
 fatales (`$authenticate` indefini, menus muets, `csrf.html.twig` absent).
 
 | Branche | Coeur Galette | Cible de deploiement |
 |---|---|---|
-| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.1 depuis octobre 2026) et base de test locale, stack Docker `C:\dev\galette-nightly` |
-| `dev-galette-1.4` | 1.4 (develop) | aucune pour l'instant : ligne de developpement, testee dans `galette-nightly` une fois son image en 1.4 avec CSP (`csp_nonce()`) |
-| `dev-galette-2.0` | 2.0 (develop, ex-1.4 renumerotee 2.0.0 en decembre 2026) | aucune pour l'instant : testee dans `galette-nightly`, qui tourne en 2.0-dev depuis le 2026-12-22 |
+| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.4 en decembre 2026) ; base de test `C:\dev\galette-1.3` (<http://127.0.0.1:8092>), qui monte le worktree `C:\dev\mes_plugins\galette-plugin-courses-1.3` |
+| `dev-galette-2.0` | 2.0 (develop ; la future 1.4, renumerotee 2.0.0 par le coeur en decembre 2026) | aucune pour l'instant : testee dans `C:\dev\galette-nightly` (2.0-dev, <http://127.0.0.1:8090>), qui monte le clone `C:\dev\galette-plugin-courses` |
+| `dev-galette-1.4` | 1.4, jamais publiee | aucune : gelee depuis decembre 2026, remplacee par `dev-galette-2.0` |
 | `main` | 1.2 | aucune : ligne 1.2 abandonnee, gelee |
 
 `dev-galette-2.0` = `dev-galette-1.4` + adaptation 2.0 (`galette/docs/UPGRADE-2.0.md`
@@ -40,8 +40,8 @@ version publiee : le coeur l'a renumerotee 2.0.0, `dev-galette-1.4` est gelee.
 (`onclick=`...) : la CSP de la 1.4 les bloque. `csp_nonce()` n'existe pas en
 1.3 : ne jamais deployer cette branche sur la production 1.3.
 
-La base de test est une stack Docker (`docker compose up -d` dans
-`C:\dev\galette-nightly`) : Galette sur <http://localhost:8090>, MySQL 8.4,
+La base de test de cette branche est une stack Docker (`docker compose up -d` dans
+`C:\dev\galette-nightly`) : Galette 2.0-dev sur <http://127.0.0.1:8090>, MySQL 8.4,
 phpMyAdmin sur 8091. Le plugin n'y est pas copie mais **monte en bind** depuis
 le clone `C:\dev\galette-plugin-courses` vers
 `/var/www/html/galette/plugins/courses`. Deployer s'y resume donc a un push
@@ -87,10 +87,14 @@ migration `upgrade-to-0.2-*` / `manual-catchup-0.2-*`.
 
 ### Ou commiter
 
-Le support de Galette 1.2 est abandonne : la production est passee en 1.3.1.
-**Tout se commite sur `dev-galette-1.3`**, corrections comme nouvelles
-fonctionnalites. `main` ne recoit plus rien et ne se fusionne plus vers dev ;
-l'ancienne regle (« `main` d'abord, puis fusion vers dev ») est caduque.
+Le support de Galette 1.2 est abandonne : la production est en 1.3.
+**Tout se commite d'abord sur `dev-galette-1.3`**, corrections comme nouvelles
+fonctionnalites, puis **se reporte sur `dev-galette-2.0`** en l'adaptant (pas
+de fusion : les deux lignes divergent par l'API du coeur, voir
+`galette/docs/UPGRADE-2.0.md`). Une adaptation propre a la 2.0 (tache
+planifiee, menu Configuration...) ne se commite que sur `dev-galette-2.0`.
+`dev-galette-1.4` et `main` ne recoivent plus rien ; l'ancienne regle
+(« `main` d'abord, puis fusion vers dev ») est caduque.
 
 ### Version du plugin
 
@@ -103,18 +107,22 @@ novembre 2026 : rien ne permettait de savoir quel code tournait en prod.
 
 ### Deployer
 
-**Base de test (1.3)** : le clone `C:\dev\galette-plugin-courses` tire depuis
+**Base de test (2.0)** : le clone `C:\dev\galette-plugin-courses` tire depuis
 GitHub, pas depuis ce depot-ci. **Pousser d'abord**, sinon le `git pull` ne
 ramene rien et le deploiement passe pour fait alors que le conteneur sert
 toujours le code de la veille :
 
 ```sh
-git push origin dev-galette-1.3
+git push origin dev-galette-2.0
 git -C /c/dev/galette-plugin-courses pull --ff-only
 ```
 
-Le clone reste sur `dev-galette-1.3` et est monte en bind dans le conteneur, il
+Le clone reste sur `dev-galette-2.0` et est monte en bind dans le conteneur, il
 n'y a donc rien a copier. Puis vider le cache Twig (voir plus haut).
+
+**Base de test (1.3)** : `C:\dev\galette-1.3` (<http://127.0.0.1:8092>, conteneur
+`galette-13`) monte directement le worktree `galette-plugin-courses-1.3` ; voir
+le `CLAUDE.md` de la branche `dev-galette-1.3`.
 
 **Production (1.3)** : produire une archive depuis `dev-galette-1.3` sans
 toucher a l'arbre de travail, et la transferer sur le serveur.

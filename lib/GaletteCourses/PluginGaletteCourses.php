@@ -260,8 +260,7 @@ class PluginGaletteCourses extends GalettePlugin implements
 
         // Phase 47.1: same gate as the menu — super admin / accounts without
         // an Adherent record do not see the "My registrations" tile.
-        $hasMemberAccount = $login !== null
-            && $login->isLogged()
+        $hasMemberAccount = $login->isLogged()
             && !$login->isSuperAdmin()
             && (int)$login->id > 0;
 
@@ -283,7 +282,7 @@ class PluginGaletteCourses extends GalettePlugin implements
         //  - est deja moniteur d'au moins une seance.
         // Les admin et staff ne voient pas la tuile par defaut, meme s'ils
         // sont aussi groupManager — sauf s'ils sont affectes comme moniteur.
-        if ($login !== null && $login->isLogged()) {
+        if ($login->isLogged()) {
             $memberId = (int)$login->id;
             $isPureGroupManager = $login->isGroupManager()
                 && !$login->isAdmin()

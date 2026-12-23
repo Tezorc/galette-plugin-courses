@@ -2266,6 +2266,16 @@ Un inscrit (ou un parent d'enfant inscrit) doit pouvoir poser une question rapid
 - Pas de notification au moniteur "untel a tente de vous contacter" : on s'appuie sur la livraison reelle du mailing. Si l'envoi echoue (config SMTP), Galette flash l'erreur via son propre canal.
 - Pas de check eligibilite (Phase 47.2) sur le membre expediteur : un membre dont la cotisation est expiree peut contacter son moniteur (cas pratique : il a une question sur la regularisation). L'eligibilite ne s'applique qu'a l'inscription, pas a la communication.
 
+
+#### Correctif 0.8.1 (decembre 2026) : formulaire du plugin
+
+Le bouton n'a jamais fonctionne pour son public : la route `mailing` du coeur est `groupmanager` en Galette 1.3 (`includes/core_acls.php`) et exige la permission `mailing:send` en 2.0, le membre simple inscrit etait donc refuse a l'arrivee sur la page mailing. Le tradeoff ci-dessus (reutiliser le mailing Galette) reposait sur un acces que le membre n'avait pas.
+
+- `GET /session/{id}/mail-instructors` affiche desormais un formulaire du plugin (`contact_instructors.html.twig`) : destinataires (noms seulement), objet pre-rempli « evenement, date heure » (150 caracteres max), message (5 000 max). `POST` meme chemin -> `coursesDoMailInstructors` (ACL `member`), memes verifications d'acces, factorisees dans `resolveInstructorContact()`.
+- Envoi par `CourseNotification::sendInstructorContact()` : un courriel par destinataire, adresses jamais montrees au membre. Nom et email de l'expediteur en pied du message (`GaletteMail` prend son Reply-To dans les preferences de Galette, pas par message), le formulaire le signale. Message personnel : pas de filtre opt-out ni de lien de desinscription ; interrupteur general des notifications et adresse de test respectes. Trace `[Cours] Message aux moniteurs` dans l'historique.
+- Saisie refusee (validation ou echec d'envoi) gardee en session, sous `courses_contact_{id}`, et reaffichee une fois.
+- Le mode « totalement opaque » envisage plus haut est donc celui retenu. Verifie sur la base de test 1.3.4 avec un membre simple inscrit : formulaire, envoi, courriel recu par le moniteur seul, entree d'historique.
+
 ### Phase 75 - Toggle "pas de moniteur necessaire" (organisateur en contact)
 
 **Statut :** TERMINEE
