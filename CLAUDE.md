@@ -6,14 +6,15 @@ Plugin Galette pour la gestion de cours, entrainements et evenements sportifs av
 
 ## Branches et deploiement
 
-Deux lignes de code coexistent, chacune liee a une version du coeur Galette. Ne
+Plusieurs lignes de code coexistent, chacune liee a une version du coeur Galette. Ne
 jamais deployer l'une sur la cible de l'autre : les incompatibilites sont
 fatales (`$authenticate` indefini, menus muets, `csrf.html.twig` absent).
 
 | Branche | Coeur Galette | Cible de deploiement |
 |---|---|---|
-| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.4 en decembre 2026) et base de test locale, stack Docker `C:\dev\galette-1.3` |
-| `dev-galette-1.4` | 1.4 (develop) | aucune pour l'instant : testee dans `C:\dev\galette-nightly` (Galette 1.4-dev) |
+| `dev-galette-1.3` | 1.3 | serveur du club (production, Galette 1.3.4 en decembre 2026) ; base de test `C:\dev\galette-1.3` (<http://127.0.0.1:8092>), qui monte le worktree `C:\dev\mes_plugins\galette-plugin-courses-1.3` |
+| `dev-galette-2.0` | 2.0 (develop ; la future 1.4, renumerotee 2.0.0 par le coeur en decembre 2026) | aucune pour l'instant : testee dans `C:\dev\galette-nightly` (2.0-dev, <http://127.0.0.1:8090>), qui monte le clone `C:\dev\galette-plugin-courses` |
+| `dev-galette-1.4` | 1.4, jamais publiee | aucune : gelee depuis decembre 2026, remplacee par `dev-galette-2.0` |
 | `main` | 1.2 | aucune : ligne 1.2 abandonnee, gelee |
 
 La base de test 1.3 est une stack Docker (`docker compose up -d` dans
@@ -27,8 +28,9 @@ vers `/var/www/html/galette/plugins/courses` : le code modifie est servi
 aussitot, sans push. Restent deux gestes :
 
 `C:\dev\galette-nightly` (port 8090) est passee en Galette 1.4-dev en
-novembre 2026 : elle desactive cette branche (« compatible avec Galette 1.3.0
-seulement ») et sert desormais a `dev-galette-1.4`. Les commandes ci-dessous qui
+novembre 2026, puis en 2.0-dev le 2026-12-22 : elle desactive cette branche
+(« compatible avec Galette 1.3.0 seulement ») et sert desormais a
+`dev-galette-2.0`. Les commandes ci-dessous qui
 la nomment s'appliquent a l'identique a `galette-13` / `galette-mysql-13`.
 
 - vider le cache Twig, sinon la page peut servir un gabarit compile perime :
@@ -71,10 +73,14 @@ migration `upgrade-to-0.2-*` / `manual-catchup-0.2-*`.
 
 ### Ou commiter
 
-Le support de Galette 1.2 est abandonne : la production est passee en 1.3.1.
-**Tout se commite sur `dev-galette-1.3`**, corrections comme nouvelles
-fonctionnalites. `main` ne recoit plus rien et ne se fusionne plus vers dev ;
-l'ancienne regle (« `main` d'abord, puis fusion vers dev ») est caduque.
+Le support de Galette 1.2 est abandonne : la production est en 1.3.
+**Tout se commite d'abord sur `dev-galette-1.3`**, corrections comme nouvelles
+fonctionnalites, puis **se reporte sur `dev-galette-2.0`** en l'adaptant (pas
+de fusion : les deux lignes divergent par l'API du coeur, voir
+`galette/docs/UPGRADE-2.0.md`). Une adaptation propre a la 2.0 (tache
+planifiee, menu Configuration...) ne se commite que sur `dev-galette-2.0`.
+`dev-galette-1.4` et `main` ne recoivent plus rien ; l'ancienne regle
+(« `main` d'abord, puis fusion vers dev ») est caduque.
 
 ### Version du plugin
 
